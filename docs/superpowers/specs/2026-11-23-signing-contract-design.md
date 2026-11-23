@@ -77,6 +77,12 @@ packages/
 Each provider package is an app: its own `nano.json` places its signer beside core's Verifier and view, published to
 its own Pages path, opened in nano by `?src=` or `test-nano`.
 
+**The Workbench** (user's name): a nano view sits over one pod, so the general view is the view of a pod
+`pritzlaff.keys/workbench` providing `pritzlaff.keys.Workbench`, which needs every `Signer` (role `signers`), the
+`Verifier` and any `KeyGenerator` in its runtime and reaches them through `ctx.all` (each by its pod). Its ops name the
+chosen signer pod: list the signers with their keys and supports, sign, verify, generate. Its view is
+`<keys-workbench>`.
+
 **The sign-and-verify view is general** (user: "a general way to call/test signing is important"): it works with
 whichever `Signer` pods its runtime has — choose one, see its keys and what it supports, build a payload of a kind it
 supports, sign, verify through the Verifier, see the verdict and the signature (and generate a key where the signer
