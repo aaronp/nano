@@ -317,6 +317,21 @@ AGENTS.md says schemas "nest directly", without the exception. Worth deciding wh
 should work, or the guide should say how to write an optional field. A question, not a proposal.
 ```
 
+### Two interfaces of one build can't share state
+- id: t-26
+- parent: t-09
+- history:
+  - To-Do @ 2026-11-23T23:00:00.000Z
+
+```md
+Found building nano-keys' local signer (Signer + KeyGenerator over one key store). The builder's
+`.satisfies(Other, make)` takes its own `make`, so the two interfaces' plain objects can't close over one store; the
+signer shares it through a WeakMap keyed on the build context, which works only because nano-core 0.5.1 passes one
+context object to every lift of a build (undocumented). `Implementation.define` can provide both from one `make`, but
+only with raw `provide(...)` handlers, not plain objects. Worth deciding whether the builder should let one `make`
+return objects for several interfaces, or document the shared context. A question, not a proposal.
+```
+
 ## Doing
 
 ## Done
