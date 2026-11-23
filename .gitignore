@@ -21,3 +21,6 @@ packages/ui-workspace/public/docs
 
 # VitePress dev cache (make docs)
 docs-site/.vitepress/cache/
+
+# a local clone of the kerits repo, for the signing work (its own repo)
+kerits/
