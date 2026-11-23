@@ -63,17 +63,35 @@ MetaMask); `Verifier` is pure computation, one implementation covering every sch
 3. A signature carries its `payloadKind` and `scheme`; a verifier never guesses.
 4. `verify` answers an invalid signature as `{ valid: false, reason }`; it fails only on malformed input.
 
+## The repo (user)
+`aaronp/nano-keys`, its own repo, a Bun workspace; kerits integration later.
+```
+packages/
+  keys-core/    @pritzlaff/nano-keys          the contract (interfaces + schemas), the Verifier (@noble/curves, @noble/hashes),
+                                              and the general sign-and-verify view
+  keys-app/     @pritzlaff/nano-keys-app      the independent app: a local in-memory Signer + KeyGenerator (dev only) and a
+                                              nano.json placing it beside core's Verifier and view; published to Pages
+  keys-kerits/  @pritzlaff/nano-keys-kerits   later: Signer + KeyGenerator over published @kerits/*, its own app
+  keys-privy/   @pritzlaff/nano-keys-privy    later: an installer (app id → log in) deploying a configured signer, its own app
+```
+Each provider package is an app: its own `nano.json` places its signer beside core's Verifier and view, published to
+its own Pages path, opened in nano by `?src=` or `test-nano`.
+
+**The sign-and-verify view is general** (user: "a general way to call/test signing is important"): it works with
+whichever `Signer` pods its runtime has — choose one, see its keys and what it supports, build a payload of a kind it
+supports, sign, verify through the Verifier, see the verdict and the signature (and generate a key where the signer
+also provides `KeyGenerator`). It never knows which provider it talks to.
+
 ## Sequencing (each its own step)
-1. **The contract project**, built by a fresh agent from the nano template with only the shipped guides, this
-   contract and pointers to kerits' code: the interfaces and schemas, a `Verifier` (ed25519, secp256k1, EIP-191,
-   EIP-712), a local reference provider (`Signer` + `KeyGenerator`, in-memory, ed25519 and secp256k1) and a test view
-   (choose a signer, sign a payload, verify it, see the verdict). Its gaps in our docs are findings.
-2. **kerits as a provider**: kerits' key management implementing `Signer` and `KeyGenerator` (kerits' own
-   `kerits-nano` package predates nano 0.4 and is replaced or rebased).
-3. **MetaMask** (host isolation: the page's `window.ethereum`), then **Privy** and **Fireblocks** through installers that
-   take the provider's settings and deploy a configured signer pod (Fireblocks' secret on a backend, settled then).
+1. **`keys-core` and `keys-app`**, built by a fresh agent from the nano template with only the shipped guides, this
+   contract and nothing of our conversation. Its gaps in our docs (a workspace of several packages is one the
+   template doesn't describe) are findings.
+2. **`keys-kerits`**, once kerits publishes a current `@kerits/*` (kerits' own `kerits-nano` package predates nano
+   0.4 and is replaced or rebased onto `@pritzlaff/nano-keys`).
+3. **`keys-privy`**; then MetaMask (host isolation, the page's `window.ethereum`) and Fireblocks (its secret on a
+   backend, settled then).
 
 ## Left open (for the plan or the user)
-Where the contract project lives (its own repo from the template, as a micro-front-end, is the expectation); the exact
-TypeBox shapes of `typed` (EIP-712's `types` record); which crypto libraries the Verifier uses (small, audited,
-browser-ready, e.g. `@noble/curves` and `@noble/hashes`).
+The exact
+TypeBox shapes of `typed` (EIP-712's `types` record); how the view lists the `Signer` pods of its runtime
+(several pods provide one interface).
