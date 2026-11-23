@@ -303,6 +303,20 @@ methods optional (`Plain` in implementation.ts). Steps 7, 9, 10, 14 and 15 carry
 builder should match. A question, not a proposal.
 ```
 
+### A defined schema can't be made optional
+- id: t-25
+- parent: t-09
+- history:
+  - To-Do @ 2026-11-23T22:00:00.000Z
+
+```md
+Found building nano-keys' contract. A `Schema.define` value nests directly in `Type.Object`, `Type.Union`,
+`Type.Array` and `Type.Record`, but `Type.Optional(defined)` throws "schema is not JSON" (nano-core 0.5.1), so an
+optional field can't use the defined schema (nano-keys nests a plain copy for `publicKey?`/`address?`). The template's
+AGENTS.md says schemas "nest directly", without the exception. Worth deciding whether `Type.Optional` of a defined value
+should work, or the guide should say how to write an optional field. A question, not a proposal.
+```
+
 ## Doing
 
 ## Done
