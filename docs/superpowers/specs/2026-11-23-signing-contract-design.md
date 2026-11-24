@@ -28,7 +28,7 @@ forces every provider to fake operations it cannot do.
   aside.
 - **Who designs, who builds** (user): the contract is settled here; a fresh agent builds the project from it.
 
-## The contract (namespace `pritzlaff.keys`)
+## The contract (namespace `signing`; user, 2026-11-24: was `pritzlaff.keys`)
 ```ts
 Signer       = ns.interface('Signer',       { keys: Op.action(Null, KeyInfo[]), supports: Op.action(Null, Supports), sign: Op.action(SignRequest, Signature) })
 KeyGenerator = ns.interface('KeyGenerator', { generate: Op.action(GenerateRequest, KeyInfo) })
@@ -83,7 +83,7 @@ Each provider package is an app: its own `nano.json` places its signer beside co
 its own Pages path, opened in nano by `?src=` or `test-nano`.
 
 **The Workbench** (user's name): a nano view sits over one pod, so the general view is the view of a pod
-`pritzlaff.keys/workbench` providing `pritzlaff.keys.Workbench`, which needs every `Signer` (role `signers`), the
+`signing/workbench` providing `signing.Workbench`, which needs every `Signer` (role `signers`), the
 `Verifier` and any `KeyGenerator` in its runtime and reaches them through `ctx.all` (each by its pod). Its ops name the
 chosen signer pod: list the signers with their keys and supports, sign, verify, generate. Its view is
 `<keys-workbench>`.
