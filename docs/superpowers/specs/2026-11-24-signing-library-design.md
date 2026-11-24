@@ -1,6 +1,6 @@
 # The signing library: plain TypeScript first, nano last
 
-Board: t-09. Revises the order of `2026-11-23-signing-contract-design.md` (the contract): the signing, verifying and
+Board: t-09. Revises the order and packages of `2026-11-23-signing-contract-design.md` (the contract): the signing, verifying and
 content logic is built and proven as an ordinary TypeScript library first; the nano interfaces are lifted over it
 afterwards.
 
@@ -25,16 +25,25 @@ bytes"; a step abstraction (`Transform`, `Flow` objects) before something needs 
   …); (rejected) a `Transform` interface with one implementation per algorithm, as over-engineered.
 - **Nano last** (user): later, each function can become a nano interface and a flow a set of subscriptions in a
   runtime; a UI can make those subscriptions behind the scenes as steps are turned on and off.
-- **The plain layer's home** (user approved): its own package with no nano dependency, so the boundary is enforced by
-  dependencies, not convention.
+- **The packages** (user): `nano-keys` is the core library, with no nano dependency; each provider is its own package
+  (`nano-keys-privy`, `nano-keys-fireblocks`, …); `nano-keys-app` depends on the providers it offers, so it can show a
+  picker for creating keys, and holds the nano layer.
 
-## The package
-`packages/keys` (npm `@pritzlaff/nano-keys-lib`; *my call, rename freely*). Dependencies: `@noble/curves`,
-`@noble/hashes`, `typebox`. Never `@pritzlaff/nano-*`. keys-core then depends on it, and becomes the nano lift.
+## The packages
+| Package | npm | Depends on | Holds |
+|---|---|---|---|
+| `packages/keys-core` | `@pritzlaff/nano-keys` | `@noble/curves`, `@noble/hashes`, `typebox`, `canonicalize` (RFC 8785, user: "a small JCS library"); never `@pritzlaff/nano-*` | the data, Signer/KeyStore/KeyGenerator/Verifier, the signers and verifiers, `LocalKeyStore`, the content functions |
+| `packages/keys-<provider>` (later) | `@pritzlaff/nano-keys-privy`, `-fireblocks`, `-kerits`, `-metamask` | `@pritzlaff/nano-keys`, the vendor's SDK | that provider's `KeyStore` (and `KeyGenerator` where it can); its setup is its constructor config |
+| `packages/keys-app` | `@pritzlaff/nano-keys-app` (private) | `@pritzlaff/nano-keys`, the provider packages, `@pritzlaff/nano-*` | the nano lift: today's `signing.keys` interfaces, Verifier and Workbench pods, views, `nano.json`; the key-creation picker over the providers it depends on |
+
+keys-core's nano files today (`interfaces.ts`, `provider.ts`, `workbench.ts`, `workbench-view.ts`, `view.ts`,
+`payload-builder.ts`, the `Schema.define` wrappers) move to keys-app, which keeps the `signing.keys` and
+`signing.keys.local` namespaces and pods; the local signer pod there delegates to `LocalKeyStore`. `LocalKeyStore`
+stays in core (*my call*): it is the reference provider every test uses and has no vendor dependency.
 
 **The data** (plain TypeBox types, `Type.*`, no `Schema.define`): `Scheme`, `PayloadKind`, `Payload`, `KeyInfo`,
 `Signature`, `Signed`, `Verdict`, with the shapes the contract already has (bytes base64url in the data types).
-keys-core's `schemas.ts` wraps these with `Schema.define`.
+keys-app wraps these with `Schema.define`.
 
 **Keys:**
 ```ts
@@ -54,7 +63,7 @@ interface Verifier { readonly schemes: readonly Scheme[]; verify(s: Signed): Ver
 ```
 - `Ed25519Verifier`, `Secp256k1Verifier`, `Eip191Verifier` (recovers the address), `Eip712Verifier` (keeps `strict`),
   `P256Verifier`: today's `verify.ts` split by scheme, each keeping its current rules (low-s, v bits, lengths). A
-  `verify(s)` that dispatches by `s.signature.scheme` over all of them is what keys-core's nano Verifier delegates to.
+  `verify(s)` that dispatches by `s.signature.scheme` over all of them is what keys-app's nano Verifier delegates to.
 
 **Content functions** (pure, typed, each a few lines; noble's hashes underneath):
 
@@ -83,7 +92,7 @@ data (`equalBytes`); separately `verify` with an edited signature or key. Each l
   EIP-4361's example message, RFC 7515 / 8037 EdDSA JWS).
 - One test per mocked flow (custom, EIP-191, EIP-712, SIWE, JWS EdDSA and ES256K): build, sign with `LocalKeyStore`,
   verify valid; tamper the input, the signature, the key: each detected at its link.
-- keys-core's and keys-app's existing tests keep passing after they delegate to the library.
+- keys-core's and keys-app's existing tests keep passing, moved with the code they test (the nano tests to keys-app).
 
 **secp256k1 over bytes** (user, 2026-11-24): the `secp256k1` scheme signs `bytes` as ECDSA over sha256(bytes), as
 kerits' `signBytes`, KERI events and JWS ES256K do, as well as `digest` (the 32 bytes as given). The same key's `bytes`
@@ -96,17 +105,19 @@ lines; exported types ≤ 10 members; every new public name is the user's call.
 
 ## Builder calls (*my calls*, from the builder check; correct any)
 - **Errors:** the library throws today's duck-typed shape, `Object.assign(new Error(reason), { fail: { type, reason } })`
-  with `type` `invalid-input` or `not-found`, so keys-core passes them through unchanged and its tests stand.
+  with `type` `invalid-input` or `not-found`, so the nano layer passes them through unchanged and its tests stand.
 - **What moves:** the library has `Signer.sign(Payload)`; signers set `native` (0x hex for EVM) as today. `SignRequest`'s
   `purpose`/`purposeText` and their limits, `Supports` (built from each signer's `kinds`) and `GenerateRequest` stay in
-  keys-core: they're the nano contract's, not the library's.
+  keys-app: they're the nano contract's, not the library's.
 - **`LocalKeyStore`:** keeps today's `seedKeys` config, default seeds (`ed25519`, `secp256k1/eip191`) and key ids
   (`local:<scheme>:<n>`); now generates every scheme, `p256` included, so keys-app's `seedKeys` accepts it.
-- **Types:** interfaces use `Static<typeof T>` of the plain TypeBox types; keys-core's `Schema.define` wraps the same
+- **Types:** interfaces use `Static<typeof T>` of the plain TypeBox types; keys-app's `Schema.define` wraps the same
   schema objects, so a value of one is a value of the other.
-- **Build:** keys-core is published, so the library is too: the same `src` + `dist/lib` exports, `prepublishOnly`
-  build, version `0.1.0`. keys-core keeps its name `@pritzlaff/nano-keys`.
+- **Picker:** each provider package exports its constructor and its config's TypeBox type; keys-app's picker lists the
+  providers it depends on, renders a provider's config as its setup step, then calls `generate`. No registry type
+  until a second app needs one.
+- **Build:** keys-core (`@pritzlaff/nano-keys`) keeps its `src` + `dist/lib` exports and `prepublishOnly` build, minus
+  its `./provider` nano module export, which moves to keys-app.
 
 ## Left open (for the plan or the user)
-- Which JCS implementation (a small dependency or our own ~40 lines over `JSON.stringify` with sorted keys and RFC
-  8785 number formatting).
+Nothing.
