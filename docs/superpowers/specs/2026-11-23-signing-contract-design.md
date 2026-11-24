@@ -50,9 +50,11 @@ MetaMask); `Verifier` is pure computation, one implementation covering every sch
 - `Signature`: `{ scheme, key, publicKey?, address?, payloadKind, value, native? }` — `value` base64url; `native` the
   provider's own form (0x hex, CESR) for display and passing on.
 - `Signed`: `{ payload, signature, strict? }` — all a verifier needs. `strict` (user; default `true`): a `typed`
-  payload's domain field that its `EIP712Domain` type doesn't list is refused (`invalid-input`, naming the field), so a
-  reader never sees an unsigned domain field as signed; with `strict: false` the verifier checks only the listed fields,
-  as wallets (MetaMask, viem) do, and a valid verdict's `reason` names the unsigned fields.
+  payload's field that its type doesn't list — in the domain (`EIP712Domain`) or anywhere in the message, at every
+  depth (user, 2026-11-24) — is refused (`invalid-input`, naming `Type.field`), so a reader never sees an unsigned
+  field as signed: the input must be exactly what the hash covers, as a SAID's data must be. With `strict: false` the
+  verifier checks only the listed fields, as wallets (MetaMask, viem) do, and a valid verdict's `reason` names the
+  unsigned fields.
 - `Verdict`: `{ valid: boolean, reason? }` (e.g. "address mismatch", "scheme not supported").
 - `Supports`: per scheme the payload kinds it signs, and `prompts: boolean` (asks the user per signature).
 - `GenerateRequest`: `{ scheme, label? }`.
