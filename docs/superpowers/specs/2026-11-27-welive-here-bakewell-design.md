@@ -60,11 +60,14 @@ with photos of the spire over the town, the bridge from both banks, and the Peac
 
 - **Labels:** a pin whose neighbour lies within a label's width puts its label on the left. Of two close towns, the
   western one's label flips; on a tie, the southern one's.
-- **Peak District inset:** a small framed map beside the British Isles outline, covering about lat 53.0 to 53.55 and
-  lon -2.15 to -1.35. A matching rectangle on the main map shows where it is.
+- **Peak District inset:** a small framed map in its own panel beside the British Isles outline (190px; between the
+  map and the town card, stacked on phones), covering lat 53.1 to 53.42 and lon -1.95 to -1.38. A matching rectangle
+  on the main map shows where it is. *Changed while building:* drawn inside the map, at the wider frame first planned,
+  it was too small to tell Eyam from Bakewell, so the frame was tightened and the inset moved out of the map.
   - It is shown only when a town falls inside its frame.
-  - Its content: sepia paper, faint reference places for orientation (Buxton, Matlock, Sheffield's edge, Chesterfield)
-    in small grey type, and the towns' pins, drawn as on the main map and choosing the same card.
+  - Its content: sepia paper, faint reference places for orientation (Buxton, Matlock, Sheffield; Chesterfield was
+    dropped, its label sat on Bakewell's) in small grey type, and the towns' pins, drawn as on the main map and choosing
+    the same card. Screen readers and Tab skip its pins, since the main map's pins carry the same towns.
   - The frame is fixed. A general zoom is still a non-goal.
 
 ## Non-goals
