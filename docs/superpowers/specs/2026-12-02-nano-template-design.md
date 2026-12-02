@@ -1,6 +1,6 @@
-# The template on `Nano`: a micro-service and its micro-frontend
+# The template on `Nano`: a micro-service and its micro-frontends
 
-Status: proposed. Date: 2026-12-02. Builds on `2026-12-02-nano-dsl-spike-design.md`.
+Status: proposed (revised: components take a typed client). Date: 2026-12-02. Builds on `2026-12-02-nano-dsl-spike-design.md`.
 
 ## Intent
 
@@ -9,10 +9,35 @@ is a web component, published from their own repository. A nano host installs it
 its sources and sinks. The path already exists (`templates/nano-template`, Learn 16–18: build → `dist/index.js` +
 `nano.json` → Pages → File › Open… → Connections); what is missing is `Nano` on it. Make that path intuitive.
 
+The end in view is the authoring experience: types and logic declared with `Nano`, then any number of web components
+over that contract, built with `@pritzlaff/nano-elements` (`base`, `kit`, the `--nano-*` tokens, so a host's theme
+reaches them), from a plain `lhs op rhs = result` form to a graphing calculator. The template is the vehicle.
+
+## How a component reaches its calculator (user: A)
+
+A component takes the **typed client as a property** and knows only the contract:
+
+```ts
+class BasicCalculator extends LitElement {
+  static styles = [base, kit]
+  declare calc?: Interface.Type<typeof calculator.interface>
+}
+```
+
+Three ways in, one component: **own page** `el.calc = await calculator.deploy()`; **host** a small template-local base
+turns the host's `target` (`{ app, runtime, pod }`) into the same client,
+`app.runtime(runtime).get(calculator.interface, { pod })`; **test** a plain object. No new export. (Rejected B: keep
+`target` as the component's input: every component tied to the host's shape, own pages faking one.)
+
 ## Goals, non-goals
 
 - Goal: the template's logic written with `Nano`, the same pods, coordinates, `nano.json`, pipe and view behaviour,
   so the host import is unchanged; run end to end in the real host (build, serve, Open…, wire).
+- Goal: two components over the one `Calculator` contract: `<nano-calculator>` (three fields and a result, the
+  template's view today, rewritten to the client property) and `<nano-graph-calculator>` (plots `y = x op b` over a
+  range by calling `calculate` per point, drawn in SVG with the tokens). Each shown working on its own page, in the
+  host, and in a test with a plain object. A pod has one view (`views` maps the calculator to `<nano-calculator>`); the
+  graph is the host's per-pod override (`host.views`) or a page's own choice.
 - Goal: a **friction list** (`docs/superpowers/specs/2026-12-02-nano-template-friction.md`): each place the path is
   unintuitive, what a person has to know or write, and what would remove it. It is the input for deciding B
   (`Nano.module(root)` → `{ provider, deployment }`, the build writing `nano.json`).
@@ -36,8 +61,10 @@ its sources and sinks. The path already exists (`templates/nano-template`, Learn
   and put it first on the friction list, rather than keep a non-`Nano` calculator beside a `Nano` one.
 - Publishing its own event from a handler: `ctx.publish(<its interface>.ops.calculated, …)`; how that reads goes on
   the list.
+- The template's `View` base becomes the host adapter: it reads `target` and sets the component's client.
 - Docs that quote the template's regions (Learn 16, the listening-view recipe, others found by `check-regions`) are
   updated to the new regions; At a glance gains a short "Package it" section pointing at the template.
+- A recipe, "A component over a contract", shows the three ways in; At a glance links to it.
 - Verified by the template's tests, `make template-check`, and a manual run in the host (`make ui` +
   `/examples/template/nano.json`, Trusted and Sandboxed).
 
