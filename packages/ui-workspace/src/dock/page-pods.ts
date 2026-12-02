@@ -29,7 +29,7 @@ const away = (h: Host, pod: string) => (h.data().pods[pod]?.isolation ?? 'host')
 export const chosen = (h: Host, pod: string) => { const views = h.document().host?.views ?? {}; return away(h, pod) && !customElements.get(views[pod] ?? '') ? 'nano-sandboxed' : viewFor(pod, h.data(), h.defaults(), views) }
 /** The tags a pod's view can be. */
 export const viewTags = (h: Host, pod: string, impl: string) =>
-  [...new Set([away(h, pod) && 'nano-sandboxed', h.defaults()[impl], 'nano-pod-view'].filter((x): x is string => !!x))]
+  [...new Set([away(h, pod) && 'nano-sandboxed', ...[h.defaults()[impl] ?? []].flat(), 'nano-pod-view'].filter((x): x is string => !!x))]
 
 export type PagePods = ReturnType<typeof pagePods>
 

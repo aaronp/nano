@@ -14,6 +14,14 @@ describe('pod views', () => {
     expect(viewFor('in', d, {})).toBe('nano-pod-view')
   })
 
+  test('viewFor: a views list gives the first defined tag; a single tag still works', async () => {
+    const { app } = await open()
+    const d = app.deployment(), impl = d.pods.in!.implementation
+    expect(viewFor('in', d, { [impl]: ['x-undefined', 'nano-log'] })).toBe('nano-log')
+    expect(viewFor('in', d, { [impl]: [] })).toBe('nano-pod-view')
+    expect(viewFor('in', d, { [impl]: 'nano-log' })).toBe('nano-log')
+  })
+
   test('viewFor: an override naming an undefined tag falls back to nano-pod-view', async () => {
     const { app } = await open()
     expect(viewFor('up', app.deployment(), {}, { up: 'no-such-view' })).toBe('nano-pod-view')

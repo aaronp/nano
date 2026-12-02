@@ -129,9 +129,8 @@ most 50). Inside `runtime.ts`: `isRuntime(r)` is whether `Runtime.create` made `
 
 ## Views and layout (hosts, nano-ui)
 
-Outside nano-core, a convention every host shares. **A pod has at most one view**: its implementation's, named by the
-provider module's `views` export (implementation coordinate → custom-element tag), or the host's override for that
-pod (the host document's `host.views`; `viewFor(pod, deployment, defaults, overrides?)` picks the tag: the override, else the default, else `nano-pod-view`). Two displays of the same data are two pods joined by a subscription. **The layout** lives in
+Outside nano-core, a convention every host shares. **A pod shows one view at a time**: the host's override for that pod, else its implementation's, named by the
+provider module's `views` export (implementation coordinate → a custom-element tag, or a list of the tags it offers with the first the default; a host's View picker lists them all), else `nano-pod-view` (the override is the host document's `host.views`; `viewFor(pod, deployment, defaults, overrides?)` picks the tag: the override, else the first defined tag the implementation offers, else `nano-pod-view`). A sandboxed pod's frame shows its implementation's first view. Two displays of the same data are two pods joined by a subscription. **The layout** lives in
 `AppDeployment.layout`: `slots` (`LayoutSlot`: `{ id, runtime, pod }`, the pods on the page) and optional `geometry`
 (`LayoutBox` per slot id: `{ x, y, w, h }`, fractions of the page), typed as `LayoutData` in nano-ui
 (`packages/ui/src/layout.ts`); each engine keeps its own state beside them (`layout.workspace` for the workspace's dock).

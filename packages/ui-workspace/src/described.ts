@@ -43,8 +43,10 @@ export function described(d: Described): NanoResult<Probed> {
       make: () => { throw new Error(`${i.coord} was only probed`) },
     }))
     // Only its own implementations' views, and only custom element names (an invalid one would throw where it is made).
-    const own = new Set(impls.map(i => i.coord)), ok = ([c, tag]: [string, string]) => own.has(c) && TAG.test(tag)
-    return success({ provider: Provider.define(d.coord, impls, { ...d.meta }), views: Object.fromEntries(Object.entries(d.views).filter(ok)),
+    const own = new Set(impls.map(i => i.coord))
+    const valid = (v: string | string[]) => typeof v === 'string' ? (TAG.test(v) ? v : []) : v.filter(t => TAG.test(t))
+    const views = Object.fromEntries(Object.entries(d.views).map(([c, v]) => [c, own.has(c) ? valid(v) : []] as const).filter(([, v]) => v.length))
+    return success({ provider: Provider.define(d.coord, impls, { ...d.meta }), views,
       ...(d.built && { built: { ...d.built } }) })
   } catch (e) {
     return failure('invalid-input', `${d.coord}: a bad description: ${message(e)}`)
