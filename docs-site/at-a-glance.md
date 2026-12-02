@@ -81,4 +81,12 @@ The chain makes the model's ordinary values: an `Interface`, an `Implementation`
 - `app.app` is the `Application`: `listen` to every message, `apply` a changed deployment, `close` it.
 - The deployment is plain data: save it as a `nano.json` and load it in the [host](/learn/17-host).
 
+## Package it
+
+A chain is also what a host installs. The [template](/learn/16-view) is a module of two chains: its default export is
+`Provider.define('acme.template', [calculator.implementation, history.implementation])`, and its `views` are web
+components over `calculator.interface`, built with nano-elements. Publish the build, and any nano host installs it from
+one URL ([packaging](/learn/18-packaging)); the same component runs on your own page over `calculator.deploy()`
+([a component over a contract](/recipes/component-over-contract)).
+
 To see each of these pieces on its own, [start learning](/learn/01-plain).

@@ -58,8 +58,10 @@ describe('<nano-calculator>', () => {
 
 describe('<nano-calculator> over the contract alone', () => {
   test('a plain object, no app, no history: = shows the result, the history list is empty', async () => {
+    // #region in-a-test
     const calc = fake(() => 5)
     const el = await mountWith('nano-calculator', { calc })
+    // #endregion in-a-test
     type(el, 'a', '2'); type(el, 'operator', '+'); type(el, 'b', '3'); click(el, 'equals')
     await settle(el)
     expect(el.shadowRoot!.querySelector('output')!.textContent).toBe('5')
@@ -68,8 +70,10 @@ describe('<nano-calculator> over the contract alone', () => {
   })
 
   test('on its own page: calc is what calculator.deploy() gives', async () => {
+    // #region own-page
     const app = await calculator.deploy()
     const el = await mountWith('nano-calculator', { calc: app })
+    // #endregion own-page
     type(el, 'a', '6'); type(el, 'operator', '*'); type(el, 'b', '7'); click(el, 'equals')
     await settle(el)
     expect(el.shadowRoot!.querySelector('output')!.textContent).toBe('42')

@@ -5,24 +5,24 @@ this file is what to do, and what not to.
 
 ## The shape
 
-- **An interface** (`src/interfaces.ts`): `ns.interface('<Name>', { op… })` (`const ns = Coord.namespace('acme.template')`) with `Op.action(Input, Output)` and
-  `Op.event(Data)`, each op named by its key; schemas come from `Schema.define(Type…, label?)` and nest directly.
-- **An implementation** (`src/<thing>.ts`): start from the contract it provides,
-  `Iface.impl('acme.template/<thing>').needs({ … }).config(Type…).make(({ deps, config, ...ctx }) => plainObject)` (or
-  `.create({ needs, config, make })`, `.satisfies(Other, make)`); `Implementation.define(coord, { provides, make })` is the explicit form.
+- **A pod** (`src/<thing>.ts`): one `Nano` chain is its contract and its code,
+  `Nano.interface('acme.template.<Thing>').use(other).state(() => init).action('op', In, Out, (input, { state, deps, ...ctx }) => out).emit('event', Data, async function* () {})`;
+  `.interface` is the contract (for views and `nano.json`), `.implementation` the code (at `acme.template/<thing>`).
+  Shared schemas live in `src/schemas.ts` (`Schema.define(Type…, label?)`). Need a config? `Nano` has none yet: use
+  `iface.impl(coord).config(Type…).make(...)` from nano-core.
+  `.state(init)` runs once per build; a handler's value is its success, a throw its failure (`threw`; an Error carrying
+  `fail`, as `src/calculator.ts` does, is that failure). Publish an event with `ctx.publish(thing.interface.ops.event, data)`;
+  clean up in `ctx.addOnCloseListener`.
 - **A host** loads it all with `await Application.load(new URL('./nano.json', import.meta.url))`, then `app.get(Iface)`
   (`app.resolve(Iface)` says which pod it found, or why not).
-  `make` runs once per build, closes over its state and returns a plain object, one method per op: an action's value is
-  its success, a throw its failure (`threw`; an Error carrying `fail`, as `src/calculator.ts` does, is that failure).
-  An event's method may be `async *event() {}` with the event published by `ctx.publish(Iface.ops.event, data)`; clean
-  up in `ctx.addOnCloseListener`.
-- **A view** (`src/<thing>-view.ts`): a custom element extending `View` (`src/view.ts`) with `target`. It reaches pods only by
-  `this.pod(t).action(input)`, `listen` (`hear`) and the runtime's typed client; no logic the pod could hold.
-- **The provider** (`src/index.ts`): `export default ns.provider([...])`, `export const views = { '<impl coord>': '<tag>' }`,
-  and `customElements.define` for each tag.
+- **A view** (`src/<name>.ts`): a Lit element over a contract, taking typed clients as properties
+  (`declare calc?: Interface.Type<typeof calculator.interface>`); no logic the pod could hold. Define it as
+  `hosted(View)` (`src/hosted.ts`), which turns a host's `target` into those clients.
+- **The provider** (`src/index.ts`): `export default Provider.define('acme.template', [a.implementation, …])`,
+  `export const views = { '<impl coord>': ['<default tag>', '<other tag>'] }` (or one tag), and `customElements.define` for each tag.
 - **`nano.json`**: pods, runtimes, pipes (`source`/`target` are `<iface coord>/<op>`), and `modules`.
 
-`src/calculator.ts`, `history.ts` and `calculator-view.ts` are the worked examples. Copy their shape.
+`src/calculator.ts`, `history.ts`, `basic-calculator.ts`, `graph-calculator.ts` and `hosted.ts` are the worked examples. Copy their shape.
 
 ## Commands
 
@@ -36,12 +36,12 @@ bun run test-nano # try it in the nano app, File › Save writes nano.json (node
 
 ## Adding a pod
 
-1. The interface in `src/interfaces.ts`. To pipe an event into an action, give them one schema (the same `Schema.define`
-   value) or make the action's input `Type.Unknown()`.
-2. `src/<thing>.ts` and its test in `test/pods.test.ts`: assemble `nano.json` with `test/app.ts`'s `open()`, call the pod
+1. `src/<thing>.ts`, a `Nano` chain. To pipe an event into an action, give them one schema (the same `Schema.define`
+   value, in `src/schemas.ts`) or make the action's input `Type.Unknown()`.
+2. Its test in `test/pods.test.ts`: assemble `nano.json` with `test/app.ts`'s `open()`, call the pod
    (`app.call('main', '<pod>')`), and check results. Give a config schema if the pod takes one (hosts pass untrusted values).
-3. `src/<thing>-view.ts` and a test in `test/views.test.ts`: mount the tag with a `target`, click and type (happy-dom is
-   preloaded by `bunfig.toml`), and check the page and the pod's state.
+3. A view and a test in `test/views.test.ts`: mount the tag with a plain object as its client (or a `target`, for the
+   host path), click and type (happy-dom is preloaded by `bunfig.toml`), and check the page.
 4. `src/index.ts`: add it to the provider, `views` and the tag list; add the pod to `nano.json` (and its pipes).
 
 Removing the examples: delete their files, tests, provider entries and `nano.json` entries together.
@@ -50,7 +50,7 @@ Removing the examples: delete their files, tests, provider entries and `nano.jso
 
 - **Imports.** The host provides `@pritzlaff/nano-core`, `nano-elements`, `nano-ui`, `lit` and `typebox` (and their
   subpaths). Anything else gets bundled into `dist/index.js`; keep that small, and don't add a second copy of lit or typebox.
-- **A view depends on no host.** Only `target.app` (`call`, `listen`, `runtime(…).get`).
+- **A view depends on no host.** Only its typed clients; `hosted` is the one place that reads `target`.
 - **Styles.** Use `--nano-*` tokens, always with a fallback, never hard-coded colours or fonts alone. Start from `base` and `kit`
   and the kit's elements before writing CSS or widgets of your own.
 - **No `<form>` submit.** A host may run a view in a sandboxed iframe, where forms are blocked: act on a button's click and on Enter.
