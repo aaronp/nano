@@ -68,3 +68,20 @@ platform), body/query/params/headers (an op has one input), `.model` (constants 
 
 Generic accumulation for inferred `req`/return/`deps`/`state`; the exact client shape `.deploy()` returns; cycle
 handling in `.use` (refuse).
+
+## Deferred options (user, 2026-12-02)
+
+Both add public API, so both wait for a real case.
+
+- **Several runtimes in one application: `Nano.app({ chat: chatRoot, support: supportRoot }).deploy()`.** One runtime
+  per root; a builder used under several roots is one pod placed in each of their runtimes (the model's "sharing a pod
+  across runtimes", `examples/messenger`). Worth it when runtime boundaries matter (a policy, wiring and record of their
+  own); for "everything in one app", a root that `.use`s the others already does it. `.deploy()` stays the
+  `.listen()` equivalent: values in, one live `Application` out (no port: network exposure is a gateway pod,
+  `examples/tutorial/15-gateway.ts`).
+- **Deploying into an existing Application: `.deploy({ into: app, registry })`.** Goes through `app.apply`. Open: the
+  caller must pass the app's registry (the Application keeps its own privately, and `apply` refuses implementations
+  not in it); which runtime (new, or an existing one); a pod name already taken (refuse, or let `.use(history)` bind
+  to the existing pod, which makes a used unit either brought or expected); the client returned. In the host,
+  `HostDeploy.deploy({ pods, runtimes })` already covers the placement, given the provider as a loadable module.
+  Minimal first step if wanted: a new runtime, a name clash refused.
