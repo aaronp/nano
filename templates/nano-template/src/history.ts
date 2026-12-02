@@ -1,25 +1,24 @@
+// The history: the calculations saved, oldest first, in `localStorage` (memory where there is none).
 import type { Static } from 'typebox'
-import { Coord } from '@pritzlaff/nano-core'
-import { History, type Calculated } from './interfaces.ts'
-
-const ns = Coord.namespace('acme.template')
+import { Type } from 'typebox'
+import { Nano } from '@pritzlaff/nano-core'
+import { Calculated } from './schemas.ts'
 
 const KEY = 'acme.template:history'
 /** The origin's localStorage, or undefined where there is none (or it throws, as in a sandboxed frame). */
 const local = (): Storage | undefined => { try { return globalThis.localStorage ?? undefined } catch { return undefined } }
 
-/** The calculations saved, oldest first, in `localStorage` (memory where there is none). */
 // #region history
-export const history = History.impl(ns.implementationId('history')).make(() => {
-  const ls = local()
-  let memory: Static<typeof Calculated>[] = []
-  const load = () => ls ? JSON.parse(ls.getItem(KEY) ?? '[]') as typeof memory : memory
-  return {
-    async save(c) {
-      const all = [...load(), c]
-      if (ls) ls.setItem(KEY, JSON.stringify(all)); else memory = all
-    },
-    async load() { return load() },
-  }
-})
+export const history = Nano.interface('acme.template.History')
+  .state(() => ({ ls: local(), memory: [] as Static<typeof Calculated>[] }))   // once per instance
+  .action('save', Calculated, Type.Null(), (c, { state }) => {
+    const all = [...load(state), c]
+    if (state.ls) state.ls.setItem(KEY, JSON.stringify(all)); else state.memory = all
+    return null
+  })
+  .action('load', Type.Null(), Type.Array(Calculated), (_, { state }) => load(state))
 // #endregion history
+
+function load(s: { ls?: Storage; memory: Static<typeof Calculated>[] }) {
+  return s.ls ? JSON.parse(s.ls.getItem(KEY) ?? '[]') as Static<typeof Calculated>[] : s.memory
+}

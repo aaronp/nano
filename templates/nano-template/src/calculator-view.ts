@@ -1,7 +1,9 @@
 import { html } from 'lit'
 import type { Static } from 'typebox'
 import type { ViewTarget } from '@pritzlaff/nano-ui'
-import { Calculator, History, type Calculated } from './interfaces.ts'
+import type { Calculated } from './schemas.ts'
+import { calculator } from './calculator.ts'
+import { history } from './history.ts'
 import { View } from './view.ts'
 
 type Entry = Static<typeof Calculated>
@@ -26,13 +28,13 @@ export class CalculatorView extends View {
   protected async started(t: ViewTarget) {
     this.end()
     void this.load(t)
-    const it = this.iter = t.app.runtime(t.runtime).get(Calculator, { pod: t.pod }).calculated()[Symbol.asyncIterator]()
+    const it = this.iter = t.app.runtime(t.runtime).get(calculator.interface, { pod: t.pod }).calculated()[Symbol.asyncIterator]()
     try { while (!(await it.next()).done && this.iter === it) await this.load(t) } catch { /* the pod is gone */ }
   }
   // #endregion calculator-listen
   /** The history pod in this runtime, if there is one. */
   private async load(t: ViewTarget) {
-    try { this.saved = await t.app.runtime(t.runtime).get(History).load() } catch { this.saved = [] }
+    try { this.saved = await t.app.runtime(t.runtime).get(history.interface).load() } catch { this.saved = [] }
   }
   private async equals(t: ViewTarget) {
     const r = await this.pod(t).calculate({ a: Number(this.a), op: this.op, b: Number(this.b) })
