@@ -1,6 +1,6 @@
 # The template on `Nano`: a micro-service and its micro-frontends
 
-Status: proposed (revised: components take a typed client). Date: 2026-12-02. Builds on `2026-12-02-nano-dsl-spike-design.md`.
+Status: approved (user, 2026-12-02; components take a typed client; an implementation may offer several views). Date: 2026-12-02. Builds on `2026-12-02-nano-dsl-spike-design.md`.
 
 ## Intent
 
@@ -36,12 +36,20 @@ turns the host's `target` (`{ app, runtime, pod }`) into the same client,
 - Goal: two components over the one `Calculator` contract: `<nano-calculator>` (three fields and a result, the
   template's view today, rewritten to the client property) and `<nano-graph-calculator>` (plots `y = x op b` over a
   range by calling `calculate` per point, drawn in SVG with the tokens). Each shown working on its own page, in the
-  host, and in a test with a plain object. A pod has one view (`views` maps the calculator to `<nano-calculator>`); the
-  graph is the host's per-pod override (`host.views`) or a page's own choice.
+  host, and in a test with a plain object. The module offers both for the calculator:
+  `views = { [calculator.implementation.coord]: ['nano-calculator', 'nano-graph-calculator'] }`.
+- Goal (user, 2026-12-02): **an implementation may offer several views.** A `ViewMap` entry is a tag or a list of
+  tags, the first its default; a single tag stays valid, so every existing module still works. Changes: `ViewMap`'s
+  type (nano-ui), `viewFor` and the host's `defaults()` take the first, the workspace's per-pod View picker
+  (`viewTags`, `dock/page-pods.ts`) lists them all, the import probe's filter (`described.ts`) keeps lists; the React
+  host's slot reads the same. A pod still shows one view at a time (`host.views[pod]` saves the choice), and two
+  displays at once are still two pods. `design.md`'s Views section says so.
+- Deferred (on the friction list): `views` keyed by *interface*, so a component over a contract is offered for every
+  implementation of it, another team's included.
 - Goal: a **friction list** (`docs/superpowers/specs/2026-12-02-nano-template-friction.md`): each place the path is
   unintuitive, what a person has to know or write, and what would remove it. It is the input for deciding B
   (`Nano.module(root)` → `{ provider, deployment }`, the build writing `nano.json`).
-- Non-goal: any new public API now (no `.config`, no `Nano.module`, no `.view`). Gaps go on the list.
+- Non-goal: any new public API now beyond the views list (no `.config`, no `Nano.module`, no `.view`). Gaps go on the list.
 - Anti-goal: a template that teaches two ways at once, or a `nano.json` that no longer matches what the chain makes.
 
 ## Approaches
@@ -72,7 +80,7 @@ turns the host's `target` (`{ app, runtime, pod }`) into the same client,
 
 - The exported template (`aaronp/nano-template`) installs `@pritzlaff/nano-core ^0.5.0` from npm: it needs a
   nano-core release that has `Nano` before the export on `master` (on the list; release is the user's call).
-- Files under 150 lines; no new export.
+- Files under 150 lines; no new export (the views list widens an existing type).
 
 ## Left to the builder
 
