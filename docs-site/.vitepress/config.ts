@@ -36,6 +36,7 @@ export default defineConfig({
   themeConfig: {
     search: { provider: 'local' },
     sidebar: [
+      { text: 'At a glance', link: '/at-a-glance' },
       { text: 'Learn', items: learn.map(([page, text]) => ({ text, link: `/learn/${page}` })) },
       { text: 'Recipes', items: recipes.map(r => ({ text: title(r), link: `/recipes/${r}` })) },
     ],

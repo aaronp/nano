@@ -1,14 +1,26 @@
-// SPIKE (throwaway): an Elysia-style chain from contract to running app, built only from nano-core's existing values.
-// Design: docs/superpowers/specs/2026-12-02-nano-dsl-spike-design.md
-//
-//   const history = Nano.interface('acme.calc.History').state(() => ({ saved: [] as X[] })).action('save', X, Type.Null(), (x, { state }) => { … })
-//   const app = await Nano.interface('acme.calc.Calculator').use(history).action('add', In, Out, (req, { deps }) => …).deploy()
-//   await app.add({ x: 2, y: 3 })
+/**
+ * Nano: one chain from contract to running app, made of the model's own values (an `Interface`, an `Implementation`,
+ * a `Provider` per namespace, an `AppDeployment`, the `Application`). Each op gets its TypeBox schemas and handler;
+ * `.use(other)` declares a dependency (`ctx.deps.<role>`, over a call edge); `.state(init)` is made once per instance.
+ *
+ *   const history = Nano.interface('acme.calc.History').state(() => ({ saved: [] as number[] }))
+ *     .action('save', Type.Number(), Type.Null(), (n, { state }) => { state.saved.push(n); return null })
+ *   const app = await Nano.interface('acme.calc.Calculator').use(history)
+ *     .action('add', In, Out, async (req, { deps }) => { await deps.history.save(req.x + req.y); return { sum: req.x + req.y } })
+ *     .deploy()
+ *   await app.add({ x: 2, y: 3 })   // { sum: 5 }; app.app is the Application
+ */
 import type { Static, TSchema } from 'typebox'
-import {
-  AppDeployment, Application, Interface, Op, Pod, Provider, Registry,
-  type Implementation, type NanoContext, type NanoResult,
-} from '@pritzlaff/nano-core'
+import { Application } from './application/index.ts'
+import type { NanoContext } from './context.ts'
+import { AppDeployment } from './deployment.ts'
+import { Interface } from './iface.ts'
+import type { Implementation } from './implementation.ts'
+import { Op } from './op.ts'
+import { Pod } from './pod.ts'
+import { Provider } from './provider.ts'
+import { Registry } from './registry.ts'
+import type { NanoResult } from './result.ts'
 
 type Last<S extends string> = S extends `${string}.${infer R}` ? Last<R> : S
 /** The dependency role and pod name a builder is used under: `acme.calc.History` → `history`. */
@@ -19,7 +31,7 @@ type EventOp<D extends TSchema> = ReturnType<typeof Op.event<D>>
 type IfaceOf<U extends Record<string, any>> = ReturnType<typeof Interface.define<U>>
 
 /** What a handler gets beside its input: nano's own context (deps typed by `.use`), plus this instance's state. */
-export type Handle<D extends Record<string, Interface>, S> = NanoContext<D> & { readonly state: S }
+type Handle<D extends Record<string, Interface>, S> = NanoContext<D> & { readonly state: S }
 
 type AnyNano = Nano<string, any, any, any>
 type Ops = Record<string, { op: any; fn: (input: any, h: any) => unknown }>

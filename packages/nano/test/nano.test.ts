@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import { Type, type Static } from 'typebox'
-import { Nano } from './nano.ts'
+import { Nano } from '../src/index.ts'
 
 // An existing library's types, matched by TypeBox schemas.
 type ExistingAddRequest = { x: number; y: number }

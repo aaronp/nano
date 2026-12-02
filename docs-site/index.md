@@ -5,6 +5,9 @@ hero:
   tagline: Small units of behaviour, wired by their interfaces.
   actions:
     - theme: brand
+      text: At a glance
+      link: /at-a-glance
+    - theme: alt
       text: Start learning
       link: /learn/01-plain
     - theme: alt

@@ -1,6 +1,6 @@
 # Nano DSL spike: one chain from contract to running app
 
-Status: spike (throwaway), approved approach A. Date: 2026-12-02.
+Status: kept (user, 2026-12-02): `Nano` is a nano-core export (`packages/nano/src/nano.ts`); docs `docs-site/at-a-glance.md` over `examples/glance`.
 
 ## Intent
 
