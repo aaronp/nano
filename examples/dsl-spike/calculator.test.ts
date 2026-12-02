@@ -1,0 +1,59 @@
+import { expect, test } from 'bun:test'
+import { Type, type Static } from 'typebox'
+import { Nano } from './nano.ts'
+
+// An existing library's types, matched by TypeBox schemas.
+type ExistingAddRequest = { x: number; y: number }
+const AddRequest = Type.Object({ x: Type.Number(), y: Type.Number() })
+const AddResponse = Type.Object({ sum: Type.Number() })
+const _fits: ExistingAddRequest = {} as Static<typeof AddRequest>
+
+const history = Nano.interface('acme.calc.History')
+  .state(() => ({ saved: [] as number[] }))
+  .action('save', Type.Number(), Type.Null(), (n, { state }) => { state.saved.push(n); return null })
+  .action('load', Type.Null(), Type.Array(Type.Number()), (_, { state }) => state.saved)
+
+const calculator = Nano.interface('acme.calc.Calculator')
+  .use(history)
+  .action('add', AddRequest, AddResponse, async (req, { deps }) => {
+    const sum = req.x + req.y
+    await deps.history.save(sum)
+    return { sum }
+  })
+  .action('total', Type.Null(), Type.Number(), async (_, { deps }) => (await deps.history.load()).reduce((a, b) => a + b, 0))
+  .emit('tick', Type.Number(), async function* () { yield 1; yield 2 })
+
+test('one chain deploys; .use is a dependency reached through ctx.deps', async () => {
+  const app = await calculator.deploy()
+  expect(await app.add({ x: 2, y: 3 })).toEqual({ sum: 5 })
+  expect(await app.add({ x: 1, y: 1 })).toEqual({ sum: 2 })
+  expect(await app.total()).toBe(7)
+  // @ts-expect-error: y is a number
+  await expect(app.add({ x: 1, y: 'no' })).rejects.toThrow(/invalid-input/)
+  expect(Object.keys(app.app.deployment().pods).sort()).toEqual(['calculator', 'history'])
+  await app.app.close()
+})
+
+test('a dependency used twice is one pod (diamond)', async () => {
+  const audit = Nano.interface('acme.audit.Audit').use(history)
+    .action('count', Type.Null(), Type.Number(), async (_, { deps }) => (await deps.history.load()).length)
+  const front = Nano.interface('acme.calc.Front').use(calculator).use(audit)
+    .action('run', AddRequest, Type.Number(), async (req, { deps }) => { await deps.calculator.add(req); return deps.audit.count() })
+  const app = await front.deploy()
+  expect(await app.run({ x: 1, y: 2 })).toBe(1)
+  expect(await app.run({ x: 1, y: 2 })).toBe(2)   // audit sees calculator's saves: one history
+  expect(Object.keys(app.app.deployment().pods).sort()).toEqual(['audit', 'calculator', 'front', 'history'])
+  await app.app.close()
+})
+
+test('.emit is an event the host can hear', async () => {
+  const ticker = Nano.interface('acme.clock.Ticker').emit('tick', Type.Number(), async function* () { yield 1; yield 2 })
+    .action('ping', Type.Null(), Type.Null(), () => null)
+  const app = await ticker.deploy()
+  const heard = app.tick()
+  await app.ping()   // builds the lazy pod, starting its source
+  const got: number[] = []
+  for await (const n of heard) { got.push(n); if (got.length === 2) break }
+  expect(got).toEqual([1, 2])
+  await app.app.close()
+})

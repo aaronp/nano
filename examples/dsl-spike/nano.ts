@@ -1,0 +1,107 @@
+// SPIKE (throwaway): an Elysia-style chain from contract to running app, built only from nano-core's existing values.
+// Design: docs/superpowers/specs/2026-12-02-nano-dsl-spike-design.md
+//
+//   const history = Nano.interface('acme.calc.History').state(() => ({ saved: [] as X[] })).action('save', X, Type.Null(), (x, { state }) => { … })
+//   const app = await Nano.interface('acme.calc.Calculator').use(history).action('add', In, Out, (req, { deps }) => …).deploy()
+//   await app.add({ x: 2, y: 3 })
+import type { Static, TSchema } from 'typebox'
+import {
+  AppDeployment, Application, Interface, Op, Pod, Provider, Registry,
+  type Implementation, type NanoContext, type NanoResult,
+} from '@pritzlaff/nano-core'
+
+type Last<S extends string> = S extends `${string}.${infer R}` ? Last<R> : S
+/** The dependency role and pod name a builder is used under: `acme.calc.History` → `history`. */
+type RoleOf<C extends string> = Uncapitalize<Last<C>>
+
+type ActionOp<I extends TSchema, O extends TSchema> = ReturnType<typeof Op.action<I, O>>
+type EventOp<D extends TSchema> = ReturnType<typeof Op.event<D>>
+type IfaceOf<U extends Record<string, any>> = ReturnType<typeof Interface.define<U>>
+
+/** What a handler gets beside its input: nano's own context (deps typed by `.use`), plus this instance's state. */
+export type Handle<D extends Record<string, Interface>, S> = NanoContext<D> & { readonly state: S }
+
+type AnyNano = Nano<string, any, any, any>
+type Ops = Record<string, { op: any; fn: (input: any, h: any) => unknown }>
+
+export type Nano<C extends string, U extends Record<string, any>, D extends Record<string, Interface>, S> = {
+  readonly coord: C
+  readonly role: RoleOf<C>
+  /** The contract this chain describes, as nano's `Interface` value. */
+  readonly interface: IfaceOf<U>
+  /** The code, as nano's `Implementation` value (at `<namespace>/<role>`). */
+  readonly implementation: Implementation
+  readonly uses: readonly AnyNano[]
+  state<T>(init: () => T): Nano<C, U, D, T>
+  use<B extends AnyNano>(b: B): Nano<C, U, D & { [K in B['role']]: B['interface'] }, S>
+  action<N extends string, I extends TSchema, O extends TSchema>(name: N, input: I, output: O,
+    fn: (req: Static<I>, h: Handle<D, S>) => Static<O> | Promise<Static<O>>): Nano<C, U & { [K in N]: ActionOp<I, O> }, D, S>
+  emit<N extends string, T extends TSchema>(name: N, data: T,
+    gen: (h: Handle<D, S>) => AsyncIterable<Static<T>>): Nano<C, U & { [K in N]: EventOp<T> }, D, S>
+  /** One runtime, a lazy pod per builder reached through `.use` (shared ones once), a call edge per `.use`. */
+  deploy(): Promise<Interface.Type<IfaceOf<U>> & { readonly app: Application }>
+}
+
+type Spec = { coord: string; ops: Ops; uses: AnyNano[]; init?: () => unknown }
+
+const roleOf = (coord: string) => { const n = coord.slice(coord.lastIndexOf('.') + 1); return n[0]!.toLowerCase() + n.slice(1) }
+const nsOf = (coord: string) => coord.slice(0, coord.lastIndexOf('.'))
+const must = <T>(r: NanoResult<T>): T => { if (!r.ok) throw new Error(`${r.fail.type}: ${r.fail.reason}`); return r.value }
+
+function chain(spec: Spec): AnyNano {
+  const { coord, ops, uses, init } = spec
+  let iface: Interface | undefined, impl: Implementation | undefined
+  const api = () => (iface ??= Interface.define(coord, Object.fromEntries(Object.entries(ops).map(([k, v]) => [k, v.op]))))
+  const implementation = () => impl ??= api().impl(`${nsOf(coord)}/${roleOf(coord)}`)
+    .needs(Object.fromEntries(uses.map(u => [u.role, u.interface])))
+    .make(ctx => {
+      const state = init?.()   // once per instance: a restart starts fresh
+      const handle = (c: object) => Object.assign(Object.create(c), { state })
+      return Object.fromEntries(Object.entries(ops).map(([name, { op, fn }]) => [name, op.kind === 'event'
+        ? () => fn(undefined, handle(ctx))
+        : (input: unknown, invocation?: object) => fn(input, handle(invocation ?? ctx))])) as never   // invocation: continues the message's chain
+    })
+  return {
+    coord, role: roleOf(coord), uses,
+    get interface() { return api() },
+    get implementation() { return implementation() },
+    state: i => chain({ ...spec, init: i }),
+    use: b => chain({ ...spec, uses: [...uses, b] }),
+    action: (name, input, output, fn) => chain({ ...spec, ops: { ...ops, [name]: { op: Op.action(input, output), fn } } }),
+    emit: (name, data, gen) => chain({ ...spec, ops: { ...ops, [name]: { op: Op.event(data), fn: (_: unknown, h: unknown) => gen(h as never) } } }),
+    deploy: () => deploy(chain(spec)),
+  } as AnyNano
+}
+
+/** Every builder reachable through `.use`, each once (chains are immutable, so no cycles); two builders under one role are refused. */
+function reach(root: AnyNano): AnyNano[] {
+  const seen = new Map<string, AnyNano>()
+  const visit = (b: AnyNano) => {
+    const prior = seen.get(b.role)
+    if (prior === b) return
+    if (prior) throw new Error(`two builders named ${b.role}`)
+    seen.set(b.role, b); b.uses.forEach(visit)
+  }
+  visit(root)
+  return [...seen.values()]
+}
+
+async function deploy(root: AnyNano) {
+  const all = reach(root), registry = Registry.create()
+  const byNs = Map.groupBy(all, b => nsOf(b.coord))
+  for (const [ns, bs] of byNs) must(registry.add(Provider.define(ns, bs.map(b => b.implementation))))
+  const deployment: AppDeployment = {
+    pods: Object.fromEntries(all.map(b => [b.role, Pod.lazy(b.implementation)])),
+    runtimes: { main: {
+      pods: all.map(b => b.role),
+      subscriptions: all.flatMap(b => b.uses.map(u => ({ kind: 'call' as const, from: b.role, to: u.role }))),
+    } },
+  }
+  const app = must(await Application.create(must(AppDeployment.assemble(deployment, registry))))
+  // ponytail: `app` sits beside the ops; an op named `app` would be shadowed. Return `{ client, app }` if that bites.
+  return Object.assign(Object.create(app.runtime('main').get(root.interface) as object), { app })
+}
+
+export const Nano = {
+  interface: <C extends string>(coord: C): Nano<C, {}, {}, undefined> => chain({ coord, ops: {}, uses: [] }) as never,
+}
