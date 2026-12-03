@@ -8,7 +8,7 @@
     "test": "bun test",
     "build": "bun scripts/build.ts",
     "serve": "bun run build && bun scripts/serve.ts",
-    "test-nano": "nano-app nano.json"
+    "test-nano": "bun run build && nano-app dist/nano.json"
   },
   "dependencies": {
     "@pritzlaff/nano-core": "^0.5.0",

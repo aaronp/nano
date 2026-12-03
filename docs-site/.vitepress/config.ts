@@ -20,11 +20,12 @@ const serveShared = {
   },
 }
 
-const learn = [['01-plain', 'Plain TypeScript'], ['02-contract', 'The contract'], ['03-builder', 'The builder'], ['04-registry', 'The Registry'], ['05-runtime', 'A Runtime'],
-  ['06-results', 'Results'], ['07-events', 'Events'], ['08-history', 'A history, by message'], ['09-pipe', 'A pipe'],
-  ['10-context', 'NanoContext'], ['11-pods', 'Pods'], ['12-isolation', 'Isolation'], ['13-policies', 'Policies'], ['14-application', 'The Application'],
-  ['15-gateway', 'An app gateway'],
-  ['16-view', 'A view'], ['17-host', 'In the host'], ['18-packaging', 'Packaging']]
+const learn = [['01-plain', 'Plain TypeScript'], ['02-chain', 'A chain'], ['03-failures', 'Failures'], ['04-events', 'Events'],
+  ['05-dependencies', 'Dependencies, state and config'], ['06-connections', 'Connections'],
+  ['07-view', 'A view'], ['08-host', 'In the host'], ['09-packaging', 'Packaging']]
+const underneath = [['10-contract', 'The contract and the builder'], ['11-deploy', 'What .deploy() does'], ['12-swap', 'Swapping by call edge'],
+  ['13-pipe', 'A pipe, by hand'], ['14-context', 'NanoContext'], ['15-pods', 'Pods'], ['16-isolation', 'Isolation'], ['17-policies', 'Policies'],
+  ['18-application', 'The Application'], ['19-gateway', 'An app gateway']]
 const recipes = ['pipeline', 'host-pods', 'deploying-pods', 'listening-view', 'component-over-contract']
 const title = (s: string) => (s[0].toUpperCase() + s.slice(1)).replace(/-/g, ' ')
 
@@ -38,6 +39,7 @@ export default defineConfig({
     sidebar: [
       { text: 'At a glance', link: '/at-a-glance' },
       { text: 'Learn', items: learn.map(([page, text]) => ({ text, link: `/learn/${page}` })) },
+      { text: 'Underneath', items: underneath.map(([page, text]) => ({ text, link: `/underneath/${page}` })) },
       { text: 'Recipes', items: recipes.map(r => ({ text: title(r), link: `/recipes/${r}` })) },
     ],
   },

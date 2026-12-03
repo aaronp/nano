@@ -17,8 +17,8 @@ It ships a calculator with a history, two pods in one provider, `acme.template`,
   (`src/graph-calculator.ts`: plots `y = x op b` for x from -10 to 10);
 - **history** (`src/history.ts`, a `Nano` chain): `save` and `load`, kept in `localStorage` (memory where there is none).
 
-The calculator knows nothing of the history: `nano.json` places both in runtime `main` and pipes `calculator.calculated`
-to `history.save`. An event can be piped to an action when its data has the action's input schema (`Calculated`, in
+The calculator knows nothing of the history: the app (`src/app.ts`, `Nano.app`) places both in runtime `main` and pipes
+`calculator.calculated` to `history.save`; the build writes that as `dist/nano.json`. An event can be piped to an action when its data has the action's input schema (`Calculated`, in
 `src/schemas.ts`). `<nano-calculator>` listens to its own pod's `calculated` (through `calculator.interface`) and
 reads the history again on each one, so each calculation its pod makes (from this view or any other caller) shows up. (A view in a sandboxed frame reaches
 only its own pod, so there the list stays empty; the history pod still saves each result.)
@@ -28,9 +28,8 @@ only its own pod, so there the list stays empty; the history pod still saves eac
 Use this repository as a template (GitHub's "Use this template"), then rename:
 
 1. `package.json`: `name`, `description`, `version`.
-2. The provider `acme.template` (`src/index.ts`, `nano.json`'s `modules` and pod `implementation`s), the
-   implementation coordinates `acme.template/…` and the interfaces `acme.template.Calculator`… (each chain's `Nano.interface(...)`, and the
-   pipe's `source` and `target`): use your own namespace. A host refuses an import that clashes with a name it has.
+2. The namespace `acme.template`: `Nano.app(...)` in `src/app.ts` and each chain's `Nano.create(...)`: use your own.
+   The provider, the implementation coordinates and the pipe's ports follow from them. A host refuses an import that clashes with a name it has.
 3. The tags (`nano-calculator`, `nano-graph-calculator`) in `src/index.ts`: custom element names need a dash.
 4. The **Open it in nano** link above: point its `?src=` at your own Pages URL (your `nano.json`). From another origin
    than nano's own, nano opens the Import dialog on it, after which Import is your approval (Cancel imports nothing).
@@ -53,13 +52,13 @@ clash (namespacing comes later).
 
 ## Try it in nano
 
-`bun run test-nano` serves the nano app and this project on loopback, opens `nano.json` in it, writes File › Save back to
-the file, and rebuilds when `src/` changes. Its guide is `node_modules/@pritzlaff/nano-app/AGENTS.md`.
+`bun run test-nano` builds, then serves the nano app and this project on loopback and opens `dist/nano.json` in it
+(the app is code, in `src/app.ts`: a File › Save there is scratch, overwritten by the next build). Its guide is `node_modules/@pritzlaff/nano-app/AGENTS.md`.
 
 ## What a host gets
 
 - **`dist/nano.json`**: the pods, runtimes and pipes, and `modules`: `{ "acme.template": "./index.js" }`.
-- **`dist/index.js`**: the module. Its default export is the provider (`Provider.define('acme.template', [calculator.implementation, history.implementation])`); its named export `views` maps each
+- **`dist/index.js`**: the module. Its default export is the provider (`app.provider`, from `src/app.ts`); its named export `views` maps each
   implementation to the tags it offers (one, or a list with the first the default; a host's View picker lists them), and importing it defines the tags. `@pritzlaff/nano-core`, `nano-elements`,
   `nano-ui`, `lit` and `typebox` are left as bare imports: the host provides them through its import map, so there
   is one copy of each.

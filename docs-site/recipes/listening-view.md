@@ -2,7 +2,7 @@
 
 A view can listen to its own pod's events directly, with nothing in the `nano.json`. The template's calculator view reads the history again each time its pod calculates.
 
-The calculator's contract has the event `calculated` ([events](/learn/07-events)):
+The calculator's contract has the event `calculated` ([events](/learn/04-events)):
 
 <<< @/../templates/nano-template/src/calculator.ts#calculator-interface
 
@@ -10,7 +10,7 @@ The calculator publishes each result as `calculated`:
 
 <<< @/../templates/nano-template/src/calculator.ts#calculator
 
-The view iterates its client's `calculated()`: each value is one calculation ([a view](/learn/16-view)):
+The view iterates its client's `calculated()`: each value is one calculation ([a view](/learn/07-view)):
 
 <<< @/../templates/nano-template/src/basic-calculator.ts#calculator-listen
 
