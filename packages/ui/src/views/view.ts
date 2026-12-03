@@ -2,22 +2,23 @@
  * The view contract: a view is a custom element over one pod, with a `target: ViewTarget` property. It reaches its pod
  * only through `target.app.call(target.runtime, target.pod)` and `target.app.listen`. `viewFor` picks the tag.
  *
- *   viewFor('up', app.deployment(), defaults, overrides)   // the pod's override, else the default, else 'nano-pod-view'
+ *   viewFor('up', app.deployment(), defaults, overrides)   // the pod's override, else its implementation's first defined tag, else 'nano-pod-view'
  */
 import { LitElement, html } from 'lit'
 import type { AppDeployment, AppEvent, Application, Registry } from '@pritzlaff/nano-core'
 import { base } from '@pritzlaff/nano-elements'
 
 export type ViewTarget = { app: Application; registry: Registry; runtime: string; pod: string }
-/** An implementation coordinate → a custom-element tag. */
-export type ViewMap = Record<string, string>
+/** An implementation coordinate → the custom-element tags it offers: one, or several with the first the default. */
+export type ViewMap = Record<string, string | readonly string[]>
 
 const defined = (tag: string | undefined) => (tag && customElements.get(tag) ? tag : undefined)
 
 /** `overrides`: pod → tag (a host's, e.g. the host document's `host.views`). */
 export function viewFor(pod: string, deployment: AppDeployment, defaults: ViewMap, overrides: Record<string, string> = {}): string {
   const impl = deployment.pods[pod]?.implementation
-  return defined(overrides[pod]) ?? defined(impl === undefined ? undefined : defaults[impl]) ?? 'nano-pod-view'
+  const offered = impl === undefined ? [] : [defaults[impl] ?? []].flat()
+  return defined(overrides[pod]) ?? offered.find(tag => defined(tag)) ?? 'nano-pod-view'
 }
 
 /**

@@ -6,7 +6,7 @@ import { isolated, remembered } from '../src/import-gate.ts'
 import { described, probe } from '../src/described.ts'
 import { serve } from '../src/sandbox/serve.ts'
 import { confirmImports } from '../src/import-confirm.ts'
-import { describeProvider } from '../src/sandbox/protocol.ts'
+import { checkMsg, describeProvider } from '../src/sandbox/protocol.ts'
 import { real, realProvider, app, installFetch, restoreFetch, running } from './cross-origin-setup.ts'
 
 beforeAll(installFetch)
@@ -33,6 +33,14 @@ test('given a description naming views of other implementations or bad tags, the
   const d = describeProvider(realProvider, { 'other.fx/x': 'x y', 'nano.ui/map': 'evil-view' })
   expect(described(d)).toMatchObject({ ok: true, value: { views: {} } })
   expect(described({ ...d, coord: 'elsewhere' })).toMatchObject({ ok: false, fail: { type: 'invalid-input' } })
+})
+
+test('given a description with a views list, then each list keeps only its valid tags, and survives the protocol check', () => {
+  const d = describeProvider(realProvider, { 'other.fx/x': ['x-a', 'Bad Tag', 'x-b'] })
+  expect(described(d)).toMatchObject({ ok: true, value: { views: { 'other.fx/x': ['x-a', 'x-b'] } } })
+  expect(described(describeProvider(realProvider, { 'other.fx/x': ['Bad'] }))).toMatchObject({ ok: true, value: { views: {} } })
+  expect(checkMsg({ type: 'described', providers: [d] })).not.toBeTypeOf('string')
+  expect(checkMsg({ type: 'described', providers: [{ ...d, views: { 'other.fx/x': ['x-a', 5] } }] })).toBeTypeOf('string')
 })
 
 test('given probe over a port to a serving frame, then it resolves with the provider and lets the frame go', async () => {

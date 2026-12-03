@@ -25,7 +25,7 @@ const learn = [['01-plain', 'Plain TypeScript'], ['02-contract', 'The contract']
   ['10-context', 'NanoContext'], ['11-pods', 'Pods'], ['12-isolation', 'Isolation'], ['13-policies', 'Policies'], ['14-application', 'The Application'],
   ['15-gateway', 'An app gateway'],
   ['16-view', 'A view'], ['17-host', 'In the host'], ['18-packaging', 'Packaging']]
-const recipes = ['pipeline', 'host-pods', 'deploying-pods', 'listening-view']
+const recipes = ['pipeline', 'host-pods', 'deploying-pods', 'listening-view', 'component-over-contract']
 const title = (s: string) => (s[0].toUpperCase() + s.slice(1)).replace(/-/g, ' ')
 
 export default defineConfig({
@@ -36,6 +36,7 @@ export default defineConfig({
   themeConfig: {
     search: { provider: 'local' },
     sidebar: [
+      { text: 'At a glance', link: '/at-a-glance' },
       { text: 'Learn', items: learn.map(([page, text]) => ({ text, link: `/learn/${page}` })) },
       { text: 'Recipes', items: recipes.map(r => ({ text: title(r), link: `/recipes/${r}` })) },
     ],

@@ -55,6 +55,11 @@ test('refuses a provider on another origin; boots empty from empty storage', asy
   expect(await h.pick('first', 'nano.ui/log', 'main')).toMatchObject({ ok: true, value: 'log1' })   // an empty app can still place a pod
 })
 
+test('the catalog: a views list gives the first tag', () => {
+  const r = Registry.create(); expect(r.add(acme.provider([shout])).ok).toBe(true)
+  expect(catalog(r, { 'acme/shout': ['acme-shout', 'acme-shout-2'] }).find(e => e.implementation === 'acme/shout')!.tag).toBe('acme-shout')
+})
+
 test('views and the catalog: nano.ui\'s and each module\'s; a pod\'s override from host.views', async () => {
   const h = await started(stored()), views = viewsOf(h), c = catalog(h.registry, views)
   expect(c.find(e => e.implementation === 'nano.ui/log')).toEqual({ implementation: 'nano.ui/log', provider: 'nano.ui', title: 'log', tag: 'nano-log' })
