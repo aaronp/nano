@@ -90,6 +90,17 @@ describe('<nano-calculator> over the contract alone', () => {
   })
 })
 
+test('in a host whose runtime has no History (get throws, as in a sandboxed frame): it still shows and calculates', async () => {
+  const calc = fake(() => 5)
+  const none = () => { throw Object.assign(new Error('not-found'), { fail: { type: 'not-found', reason: 'no History' } }) }
+  const app = { runtime: () => ({ get: (_: unknown, where?: { pod?: string }) => where?.pod === 'calculator' ? calc : none() }) }
+  const el = await mount('nano-calculator', { app, runtime: 'main', pod: 'calculator' } as never)
+  type(el, 'a', '2'); type(el, 'operator', '+'); type(el, 'b', '3'); click(el, 'equals')
+  await settle(el)
+  expect(el.shadowRoot!.querySelector('output')!.textContent).toBe('5')
+  expect(el.shadowRoot!.querySelectorAll('li').length).toBe(0)
+})
+
 describe('<nano-graph-calculator>', () => {
   test('y = x * 2: 21 calls for x = -10…10, one line of 21 points', async () => {
     const calc = fake(({ a, b }) => a * b)

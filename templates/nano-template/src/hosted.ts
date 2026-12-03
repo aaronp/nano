@@ -6,6 +6,8 @@ import { history } from './history.ts'
 import type { CalcClient, HistoryClient } from './basic-calculator.ts'
 
 type Takes = HTMLElement & { calc?: CalcClient; history?: HistoryClient }
+/** `get`'s client, or undefined where it throws (no such pod, or a sandboxed frame reaching beyond its own). */
+const one = <T>(get: () => T): T | undefined => { try { return get() } catch { return undefined } }
 
 // #region hosted
 export function hosted<T extends new (...args: any[]) => Takes>(Base: T): T {
@@ -17,7 +19,7 @@ export function hosted<T extends new (...args: any[]) => Takes>(Base: T): T {
       if (!t) return
       const at = t.app.runtime(t.runtime)
       this.calc = at.get(calculator.interface, { pod: t.pod })              // this pod
-      if ('history' in this) this.history = at.get(history.interface)       // the runtime's one History; none: its calls fail
+      if ('history' in this) this.history = one(() => at.get(history.interface))   // the runtime's one History, if it can reach one
     }
   }
 }
