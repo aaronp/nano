@@ -64,6 +64,28 @@ The deployed client hears it as an `AsyncIterable`:
 
 <<< @/../examples/glance/glance.ts#listen
 
+## Connections
+
+`.use` is a call: the user knows what it uses. To connect pods that don't know each other, write an app. `Nano.app`
+places chains as pods, named by key, and `.subscribe` connects them by their ops' handles (`.actions`, `.events`):
+
+<<< @/../examples/glance/glance.ts#connect
+
+`.andThen(handle)` is a **pipe**: each result (or event) of one op is sent on to another action. `.andThen(fn)` puts a
+**mapper** between them, a pod of its own typed from one op's output to the next one's input, so the types are checked
+end to end. The mapper runs your function as it is written, compiled into your module (it may use anything in scope).
+nano-ui's `map` pod is the dynamic kind: its code is config, editable in a host.
+
+<<< @/../examples/glance/glance.ts#books
+
+```
+["sum 5"]
+adder, ledger, adderAddToLedgerWrite
+```
+
+The caller of `add` still gets its own answer; the ledger hears about it afterwards. An app is also what a host loads:
+its `.provider` is your module's default export, and its `.deployment` is the `nano.json` your build writes.
+
 ## End-to-end types
 
 Everything is inferred from the chain: each handler's input and return, `state`, `deps`, and the client `.deploy()`
@@ -83,8 +105,8 @@ The chain makes the model's ordinary values: an `Interface`, an `Implementation`
 
 ## Package it
 
-A chain is also what a host installs. The [template](/learn/16-view) is a module of two chains: its default export is
-`Provider.define('acme.template', [calculator.implementation, history.implementation])`, and its `views` are web
+An app is what a host installs. The [template](/learn/16-view) is a module of two chains: its default export is its
+app's `.provider`, the build writes its `.deployment` as `nano.json`, and its `views` are web
 components over `calculator.interface`, built with nano-elements. Publish the build, and any nano host installs it from
 one URL ([packaging](/learn/18-packaging)); the same component runs on your own page over `calculator.deploy()`
 ([a component over a contract](/recipes/component-over-contract)).

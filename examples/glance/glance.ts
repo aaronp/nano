@@ -64,6 +64,22 @@ export const clock = Nano.create('acme.clock.Clock')
   .action('start', Type.Null(), Type.Null(), () => null)
 // #endregion emit
 
+// #region connect
+const adder = Nano.create('acme.calc.Adder')
+  .action('add', AddRequest, AddResponse, ({ x, y }) => ({ sum: x + y }))
+
+const ledger = Nano.create('acme.calc.Ledger')
+  .state(() => [] as string[])
+  .action('write', Type.String(), Type.Null(), (line, { state }) => { state.push(line); return null })
+  .action('read', Type.Null(), Type.Array(Type.String()), (_, { state }) => state)
+
+export const books = Nano.app('acme.calc')
+  .use({ adder, ledger })                                         // two pods, neither knowing the other
+  .subscribe(adder.actions.add                                    // each result of add…
+    .andThen(r => `sum ${r.sum}`)                                 // …mapped (a pod of its own)…
+    .andThen(ledger.actions.write))                               // …and written to the ledger
+// #endregion connect
+
 export async function main(log: (line: string) => void) {
   await hello(log)
   {
@@ -97,5 +113,14 @@ export async function main(log: (line: string) => void) {
     for await (const n of ticks) { log(`tick ${n}`); if (n === 3) break }
     // #endregion listen
     await app.app.close()
+  }
+  {
+    // #region books
+    const { adder, ledger, app } = await books.deploy()   // a client per key, and the Application
+    await adder.add({ x: 2, y: 3 })                         // answers { sum: 5 }, as always
+    log(JSON.stringify(await ledger.read()))                // ["sum 5"]
+    log(Object.keys(app.deployment().pods).join(', '))
+    // #endregion books
+    await app.close()
   }
 }

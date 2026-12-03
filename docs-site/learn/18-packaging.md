@@ -5,9 +5,9 @@ A host needs two files from you: the module and the `nano.json` that names it. T
 **Build.** In the template, `bun run build` writes `dist/`:
 
 - `dist/index.js`, the module: the provider as its default export, `views`, and the views' custom elements. nano's packages, `lit` and `typebox` are left as bare imports for the host to provide, so a page holds one copy of each however many modules it loads.
-- `dist/nano.json`, the template's `nano.json`, its `modules` naming `./index.js`:
+- `dist/nano.json`, written from the template's app (`src/app.ts`), its `modules` naming `./index.js`. The app places the two pods and pipes each `calculated` to `save`; its provider is the module's default export:
 
-<<< @/../templates/nano-template/nano.json
+<<< @/../templates/nano-template/src/app.ts#app
 
 With `PUBLIC_URL` set to where `dist/` will be served, the build writes the module's full address instead of `./index.js`, so a downloaded copy of the `nano.json` still finds its module.
 

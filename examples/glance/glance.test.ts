@@ -13,5 +13,7 @@ test('at a glance prints what the docs say it prints', async () => {
     '{"sum":7,"count":2}',
     'audit, calculator, desk, history',
     'tick 1', 'tick 2', 'tick 3',
+    '["sum 5"]',
+    'adder, ledger, adderAddToLedgerWrite',
   ])
 })

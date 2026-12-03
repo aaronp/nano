@@ -1,8 +1,8 @@
 /**
  * Builds dist/: `bun scripts/build.ts`.
  * - index.js: the provider module, with the nano packages, lit and typebox left as bare imports for the host's import map;
- * - nano.json: copied, its `modules` naming ./index.js; with PUBLIC_URL set (`https://owner.github.io/repo/`, where dist/
- *   is served), `${PUBLIC_URL}index.js`, so a downloaded nano.json loads from anywhere.
+ * - nano.json: the app's deployment (src/app.ts), its `modules` naming ./index.js; with PUBLIC_URL set
+ *   (`https://owner.github.io/repo/`, where dist/ is served), `${PUBLIC_URL}index.js`, so a downloaded nano.json loads from anywhere.
  * index.js ends `export const built = { '@pritzlaff/nano-core': '<version>' }`: the installed nano-core it was built with.
  */
 import { readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -18,7 +18,6 @@ const built = await Bun.build({
   external: ['@pritzlaff/nano-core', '@pritzlaff/nano-elements', '@pritzlaff/nano-ui', 'lit', 'lit/*', 'typebox', 'typebox/*'],
 })
 if (!built.success) throw new AggregateError(built.logs, 'build failed')
-const doc = read('nano.json')   // a bare deployment, or a saved host document whose modules are under `app`
-if (PUBLIC_URL) for (const modules of [doc.modules, doc.app?.modules]) for (const k in modules) modules[k] = new URL(modules[k], PUBLIC_URL).href
-writeFileSync(join(dist, 'nano.json'), JSON.stringify(doc, null, 2) + '\n')
+const { nanoJson } = await import('../src/app.ts')
+writeFileSync(join(dist, 'nano.json'), JSON.stringify(nanoJson(PUBLIC_URL ? new URL('index.js', PUBLIC_URL).href : './index.js'), null, 2) + '\n')
 console.log('built dist/ (index.js, nano.json)')
