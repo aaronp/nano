@@ -7,4 +7,6 @@ import { Schema } from '@pritzlaff/nano-core'
 const Operator = Type.Union([Type.Literal('+'), Type.Literal('-'), Type.Literal('*'), Type.Literal('/')])
 export const Sum = Schema.define(Type.Object({ a: Type.Number(), op: Operator, b: Type.Number() }), 'Sum')
 export const Calculated = Schema.define(Type.Object({ a: Type.Number(), op: Operator, b: Type.Number(), result: Type.Number() }), 'Calculated')
+/** The calculator's config: how many decimal places a result keeps. */
+export const Precision = Type.Object({ precision: Type.Integer({ minimum: 0, maximum: 100 }) })
 // #endregion schemas

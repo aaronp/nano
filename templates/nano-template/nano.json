@@ -1,6 +1,6 @@
 {
   "pods": {
-    "calculator": { "implementation": "acme.template/calculator", "eager": false },
+    "calculator": { "implementation": "acme.template/calculator", "config": { "precision": 6 }, "eager": false },
     "history": { "implementation": "acme.template/history", "eager": false }
   },
   "runtimes": {

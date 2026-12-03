@@ -6,12 +6,13 @@ this file is what to do, and what not to.
 ## The shape
 
 - **A pod** (`src/<thing>.ts`): one `Nano` chain is its contract and its code,
-  `Nano.interface('acme.template.<Thing>').use(other).state(() => init).action('op', In, Out, (input, { state, deps, ...ctx }) => out).emit('event', Data, async function* () {})`;
+  `Nano.interface('acme.template.<Thing>').use(other).state(() => init).config(Schema, value).emit('event', Data).action('op', In, Out, (input, { state, config, deps, ...ctx }) => out)`;
   `.interface` is the contract (for views and `nano.json`), `.implementation` the code (at `acme.template/<thing>`).
-  Shared schemas live in `src/schemas.ts` (`Schema.define(Type…, label?)`). Need a config? `Nano` has none yet: use
-  `iface.impl(coord).config(Type…).make(...)` from nano-core.
+  Shared schemas live in `src/schemas.ts` (`Schema.define(Type…, label?)`). `.config(Schema, value)` is the pod's config:
+  handlers get `config`, `.deploy()` uses `value`, and `nano.json` gives each pod its own (`"config": { … }`).
   `.state(init)` runs once per build; a handler's value is its success, a throw its failure (`threw`; an Error carrying
-  `fail`, as `src/calculator.ts` does, is that failure). Publish an event with `ctx.publish(thing.interface.ops.event, data)`;
+  `fail`, as `src/calculator.ts` does, is that failure). An `.emit('event', Data)` with no source is published by a handler, `ctx.publish('event', data)`, declared above it
+  (an `.emit` with an `async function*` source yields its own);
   clean up in `ctx.addOnCloseListener`.
 - **A host** loads it all with `await Application.load(new URL('./nano.json', import.meta.url))`, then `app.get(Iface)`
   (`app.resolve(Iface)` says which pod it found, or why not).

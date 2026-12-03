@@ -51,6 +51,14 @@ describe('the template, headless', () => {
     expect(await main.get(history.interface).load()).toEqual([])
   })
 
+  test('results are rounded to the pod\'s precision (6, in nano.json), and the pipe still saves them', async () => {
+    const f = await Bun.file(new URL('../nano.json', import.meta.url)).json()
+    expect(f.pods.calculator.config).toEqual({ precision: 6 })
+    const main = (await open()).app.runtime('main')
+    expect((await main.get(calculator.interface).calculate({ a: 1, op: '/', b: 3 })).result).toBe(0.333333)
+    expect(await main.get(history.interface).load()).toEqual([{ a: 1, op: '/', b: 3, result: 0.333333 }])
+  })
+
   test('each op', async () => {
     const calc = (await open()).app.call('main', 'calculator')
     for (const [op, result] of [['+', 7], ['-', 3], ['*', 10], ['/', 2.5]] as const)
