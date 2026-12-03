@@ -35,4 +35,4 @@ runtime back: report->calculator: calculator is not placed here
 
 Each message to the history travels in one runtime, the one its call edge or pipe is in, and that runtime's [policy](/underneath/17-policies) decides it: the gateway answers both runtimes, each on its own terms.
 
-Next, [a view](/learn/07-view): the calculator on a page.
+That is the model under every chain. For more, see the [recipes](/recipes/pipeline).

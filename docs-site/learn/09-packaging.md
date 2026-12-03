@@ -23,4 +23,4 @@ https://<owner>.github.io/<repo>/nano.json
 
 In the nano app, File › Open…, paste that URL and Fetch; choose Sandboxed or Trusted and Import, as in [the host](/learn/08-host). The code comes from another origin, so the dialog lists it before anything runs.
 
-That is the calculator from plain TypeScript to a component anyone can load. For more, see the [recipes](/recipes/pipeline).
+That is the calculator from plain TypeScript to a component anyone can load. To see the values a chain is made of, and what you can do with them by hand (call edges, pipes, pods, isolation, policies, several runtimes), go [underneath](/underneath/10-contract). For more, see the [recipes](/recipes/pipeline).

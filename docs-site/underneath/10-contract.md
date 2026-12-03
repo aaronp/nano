@@ -39,6 +39,6 @@ acme.calc/raw provides acme.calc.Calculator
 a chain's calculate is the same op: true
 ```
 
-Use the builder where a chain can't say what you need: a second implementation of a contract another chain made ([swapping](/underneath/12-swap)).
+Use the builder where a chain can't say what you need: a second implementation of a contract another chain made ([swapping](/underneath/12-swap)), or work that lasts as long as a build (listening to another pod, cleaning up when it closes, knowing its name and config when it is built), since `make` gets the context once per build where a chain's handlers get it per call ([NanoContext](/underneath/14-context)).
 
 Next, [what `.deploy()` does](/underneath/11-deploy).
