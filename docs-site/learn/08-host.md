@@ -23,4 +23,4 @@ Import adds them; the dialog is the consent.
 
 Open the calculator's panel, type 2, `+`, 3 and `=`: it shows `5`, and the history lists `2 + 3 = 5`. The import is kept in the app's document, so it is still there after a reload.
 
-Next, [packaging](/learn/18-packaging): the build, and loading it from anywhere.
+Next, [packaging](/learn/09-packaging): the build, and loading it from anywhere.

@@ -1,6 +1,6 @@
 # A view
 
-A pod has no screen of its own. A **view** is a web component over the pod's **contract**: it takes typed clients as properties and calls them, so it knows nothing of where the pod runs. The same component works on your own page, in a test with a plain object, and in any host. From here on the code is the template's, `templates/nano-template`, whose pods are [`Nano` chains](/at-a-glance).
+A pod has no screen of its own. A **view** is a web component over the pod's **contract**: it takes typed clients as properties and calls them, so it knows nothing of where the pod runs. The same component works on your own page, in a test with a plain object, and in any host. From here on the code is the template's, `templates/nano-template`, whose pods are `Nano` chains connected by an app ([connections](/learn/06-connections)).
 
 `<nano-calculator>` draws two numbers, an operator, `=`, the result and the history:
 
@@ -25,4 +25,4 @@ The calculator offers a second view over the same contract, `<nano-graph-calcula
 
 The template's test mounts `<nano-calculator>` on runtime `main`'s `calculator`: typing 2, `+`, 3 and clicking `=` shows `5`, and the history lists `2 + 3 = 5` (the view reads the history again on each `calculated`, see [a view that listens to its pod's events](/recipes/listening-view)). `1 / 0` shows `division by zero`. The same component over a plain object, or over `calculator.deploy()` on a page of its own, is in [a component over a contract](/recipes/component-over-contract).
 
-Next, [in the host](/learn/17-host): importing it and placing it.
+Next, [in the host](/learn/08-host): importing it and placing it.

@@ -21,6 +21,6 @@ https://<owner>.github.io/<repo>/nano.json
 
 ## What happens when it runs
 
-In the nano app, File › Open…, paste that URL and Fetch; choose Sandboxed or Trusted and Import, as in [the host](/learn/17-host). The code comes from another origin, so the dialog lists it before anything runs.
+In the nano app, File › Open…, paste that URL and Fetch; choose Sandboxed or Trusted and Import, as in [the host](/learn/08-host). The code comes from another origin, so the dialog lists it before anything runs.
 
 That is the calculator from plain TypeScript to a component anyone can load. For more, see the [recipes](/recipes/pipeline).
