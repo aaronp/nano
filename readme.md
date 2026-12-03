@@ -2,7 +2,7 @@
 
 A micro-frontend platform. 
 
-View it [here](https://aaronp.github.io/nano/)
+View it [here](https://aaronp.github.io/nano/). Docs: [at a glance](https://aaronp.github.io/nano/docs/at-a-glance), [all docs](https://aaronp.github.io/nano/docs/) (source in `docs-site/`; `make docs` previews them locally).
 
 ## Published packages
 
