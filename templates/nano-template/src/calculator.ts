@@ -16,7 +16,7 @@ const evaluate = ({ a, op, b }: Static<typeof Sum>, { config }: { config: Static
 
 // #region calculator
 // #region calculator-interface
-export const calculator = Nano.interface('acme.template.Calculator')
+export const calculator = Nano.create('acme.template.Calculator')
   .config(Precision, { precision: 6 })
   .emit('calculated', Calculated)                  // no source: published by calculate
   .action('evaluate', Sum, Calculated, evaluate)   // no side effects

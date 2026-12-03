@@ -6,7 +6,7 @@ this file is what to do, and what not to.
 ## The shape
 
 - **A pod** (`src/<thing>.ts`): one `Nano` chain is its contract and its code,
-  `Nano.interface('acme.template.<Thing>').use(other).state(() => init).config(Schema, value).emit('event', Data).action('op', In, Out, (input, { state, config, deps, ...ctx }) => out)`;
+  `Nano.create('acme.template.<Thing>').use({ other }).state(() => init).config(Schema, value).emit('event', Data).action('op', In, Out, (input, { state, config, deps, ...ctx }) => out)`;
   `.interface` is the contract (for views and `nano.json`), `.implementation` the code (at `acme.template/<thing>`).
   Shared schemas live in `src/schemas.ts` (`Schema.define(Type…, label?)`). `.config(Schema, value)` is the pod's config:
   handlers get `config`, `.deploy()` uses `value`, and `nano.json` gives each pod its own (`"config": { … }`).

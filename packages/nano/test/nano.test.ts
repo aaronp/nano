@@ -8,13 +8,13 @@ const AddRequest = Type.Object({ x: Type.Number(), y: Type.Number() })
 const AddResponse = Type.Object({ sum: Type.Number() })
 const _fits: ExistingAddRequest = {} as Static<typeof AddRequest>
 
-const history = Nano.interface('acme.calc.History')
+const history = Nano.create('acme.calc.History')
   .state(() => ({ saved: [] as number[] }))
   .action('save', Type.Number(), Type.Null(), (n, { state }) => { state.saved.push(n); return null })
   .action('load', Type.Null(), Type.Array(Type.Number()), (_, { state }) => state.saved)
 
-const calculator = Nano.interface('acme.calc.Calculator')
-  .use(history)
+const calculator = Nano.create('acme.calc.Calculator')
+  .use({ history })
   .action('add', AddRequest, AddResponse, async (req, { deps }) => {
     const sum = req.x + req.y
     await deps.history.save(sum)
@@ -35,9 +35,9 @@ test('one chain deploys; .use is a dependency reached through ctx.deps', async (
 })
 
 test('a dependency used twice is one pod (diamond)', async () => {
-  const audit = Nano.interface('acme.audit.Audit').use(history)
+  const audit = Nano.create('acme.audit.Audit').use({ history })
     .action('count', Type.Null(), Type.Number(), async (_, { deps }) => (await deps.history.load()).length)
-  const front = Nano.interface('acme.calc.Front').use(calculator).use(audit)
+  const front = Nano.create('acme.calc.Front').use({ calculator }).use({ audit })
     .action('run', AddRequest, Type.Number(), async (req, { deps }) => { await deps.calculator.add(req); return deps.audit.count() })
   const app = await front.deploy()
   expect(await app.run({ x: 1, y: 2 })).toBe(1)
@@ -47,7 +47,7 @@ test('a dependency used twice is one pod (diamond)', async () => {
 })
 
 test('.emit is an event the host can hear', async () => {
-  const ticker = Nano.interface('acme.clock.Ticker').emit('tick', Type.Number(), async function* () { yield 1; yield 2 })
+  const ticker = Nano.create('acme.clock.Ticker').emit('tick', Type.Number(), async function* () { yield 1; yield 2 })
     .action('ping', Type.Null(), Type.Null(), () => null)
   const app = await ticker.deploy()
   const heard = app.tick()
@@ -59,7 +59,7 @@ test('.emit is an event the host can hear', async () => {
 })
 
 test('.emit without a source is published by name from an action', async () => {
-  const calc = Nano.interface('acme.calc.Pub')
+  const calc = Nano.create('acme.calc.Pub')
     .emit('calculated', Type.Number())
     .action('add', AddRequest, Type.Number(), async ({ x, y }, { publish }) => {
       await publish('calculated', x + y)
@@ -79,7 +79,7 @@ test('.emit without a source is published by name from an action', async () => {
 })
 
 test('an .emit source can publish another event by name', async () => {
-  const pair = Nano.interface('acme.calc.Pair')
+  const pair = Nano.create('acme.calc.Pair')
     .emit('a', Type.Number())
     .emit('b', Type.Number(), async function* ({ publish }) { await publish('a', 1) })
     .action('ping', Type.Null(), Type.Null(), () => null)
@@ -92,7 +92,7 @@ test('an .emit source can publish another event by name', async () => {
 
 test('.config reaches handlers and .deploy() places the pod with its value', async () => {
   const Precision = Type.Object({ precision: Type.Number() })
-  const calc = Nano.interface('acme.calc.Rounded').config(Precision, { precision: 2 })
+  const calc = Nano.create('acme.calc.Rounded').config(Precision, { precision: 2 })
     .action('div', AddRequest, Type.Number(), ({ x, y }, { config }) => Number((x / y).toFixed(config.precision)))
   const app = await calc.deploy()
   expect(await app.div({ x: 1, y: 3 })).toBe(0.33)
@@ -101,9 +101,9 @@ test('.config reaches handlers and .deploy() places the pod with its value', asy
 })
 
 test('a used chain is placed with its own config', async () => {
-  const store = Nano.interface('acme.calc.Store').config(Type.Object({ n: Type.Number() }), { n: 1 })
+  const store = Nano.create('acme.calc.Store').config(Type.Object({ n: Type.Number() }), { n: 1 })
     .action('n', Type.Null(), Type.Number(), (_, { config }) => config.n)
-  const root = Nano.interface('acme.calc.Root').use(store)
+  const root = Nano.create('acme.calc.Root').use({ store })
     .action('get', Type.Null(), Type.Number(), (_, { deps, config }) => { const none: undefined = config; return deps.store.n() })
   const app = await root.deploy()
   expect(await app.get()).toBe(1)
@@ -113,7 +113,29 @@ test('a used chain is placed with its own config', async () => {
 })
 
 test('a config that does not fit its schema is refused at .deploy()', async () => {
-  const bad = Nano.interface('acme.calc.Bad').config(Type.Object({ n: Type.Number() }), { n: 'x' } as never)
+  const bad = Nano.create('acme.calc.Bad').config(Type.Object({ n: Type.Number() }), { n: 'x' } as never)
     .action('ping', Type.Null(), Type.Null(), () => null)
   await expect(bad.deploy()).rejects.toThrow(/config does not fit/)
+})
+
+test('.use keys name roles; one chain reached twice is one pod', async () => {
+  const front = Nano.create('acme.calc.Front').use({ calc: calculator, log: history })
+    .action('run', AddRequest, Type.Number(), async (req, { deps }) => { await deps.calc.add(req); return (await deps.log.load()).length })
+  const app = await front.deploy()
+  expect(await app.run({ x: 1, y: 2 })).toBe(1)
+  expect(Object.keys(app.app.deployment().pods).sort()).toEqual(['calc', 'front', 'history'])   // depth-first: reached first through calc's `history`
+  await app.app.close()
+})
+
+test('two different chains under one name are refused', async () => {
+  const other = Nano.create('acme.other.History').action('load', Type.Null(), Type.Array(Type.Number()), () => [])
+  await expect(Nano.create('acme.calc.X').use({ history }).use({ history: other }).deploy()).rejects.toThrow(/two chains named history/)
+})
+
+test('handles name a chain and an op', () => {
+  expect(calculator.actions.add.op.name).toBe('add')
+  expect(calculator.events.tick.op.name).toBe('tick')
+  expect(calculator.actions.add.chain).toBe(calculator)
+  // @ts-expect-error: tick is an event
+  calculator.actions.tick
 })

@@ -7,7 +7,7 @@ them is checked, policed and recorded, and the whole system is data you can save
 
 <<< @/../examples/glance/glance.ts#hello
 
-`Nano.interface` names the contract. `.action` gives an op its input and output schemas and its handler. `.deploy()`
+`Nano.create` names the contract. `.action` gives an op its input and output schemas and its handler. `.deploy()`
 places it and runs it, and gives back a client typed by the contract.
 
 ## Your types, checked
@@ -33,7 +33,7 @@ a restart starts from `init()` again, and two deployments never share it.
 
 ## Composition
 
-`.use(other)` declares a dependency. Its operations appear on `deps`, named after its interface (`History` → `history`)
+`.use({ history })` declares a dependency. Its operations appear on `deps` under the key you gave it (`deps.history`)
 and typed by it. Each call is a message to the other pod: checked, recorded, and replaceable at deployment without
 touching this code.
 

@@ -9,7 +9,7 @@ const KEY = 'acme.template:history'
 const local = (): Storage | undefined => { try { return globalThis.localStorage ?? undefined } catch { return undefined } }
 
 // #region history
-export const history = Nano.interface('acme.template.History')
+export const history = Nano.create('acme.template.History')
   .state(() => ({ ls: local(), memory: [] as Static<typeof Calculated>[] }))   // once per instance
   .action('save', Calculated, Type.Null(), (c, { state }) => {
     const all = [...load(state), c]

@@ -1,10 +1,10 @@
-// At a glance: nano's front door, `Nano.interface(...)…deploy()`, on a calculator. Regions are shown in docs-site/at-a-glance.md.
+// At a glance: nano's front door, `Nano.create(...)…deploy()`, on a calculator. Regions are shown in docs-site/at-a-glance.md.
 import { Type, type Static } from 'typebox'
 import { Nano } from '@pritzlaff/nano-core'
 
 export async function hello(log: (line: string) => void) {
   // #region hello
-  const app = await Nano.interface('acme.calc.Calculator')
+  const app = await Nano.create('acme.calc.Calculator')
     .action('add', Type.Object({ x: Type.Number(), y: Type.Number() }), Type.Number(), ({ x, y }) => x + y)
     .deploy()
 
@@ -28,15 +28,15 @@ const _out: AddResponse = {} as Static<typeof AddResponse>
 // #endregion types
 
 // #region state
-export const history = Nano.interface('acme.calc.History')
+export const history = Nano.create('acme.calc.History')
   .state(() => ({ saved: [] as number[] }))   // made once per instance: a restart starts empty
   .action('save', Type.Number(), Type.Null(), (n, { state }) => { state.saved.push(n); return null })
   .action('load', Type.Null(), Type.Array(Type.Number()), (_, { state }) => state.saved)
 // #endregion state
 
 // #region use
-export const calculator = Nano.interface('acme.calc.Calculator')
-  .use(history)                                // a dependency: ctx.deps.history
+export const calculator = Nano.create('acme.calc.Calculator')
+  .use({ history })                                // a dependency: ctx.deps.history
   .action('add', AddRequest, AddResponse, async ({ x, y }, { deps }) => {
     await deps.history.save(x + y)             // a message to the history pod, typed by its interface
     return { sum: x + y }
@@ -45,13 +45,13 @@ export const calculator = Nano.interface('acme.calc.Calculator')
 // #endregion use
 
 // #region nest
-const audit = Nano.interface('acme.audit.Audit')
-  .use(history)
+const audit = Nano.create('acme.audit.Audit')
+  .use({ history })
   .action('count', Type.Null(), Type.Number(), async (_, { deps }) => (await deps.history.load()).length)
 
-export const desk = Nano.interface('acme.calc.Desk')
-  .use(calculator)
-  .use(audit)                                  // both use history: it is deployed once, shared
+export const desk = Nano.create('acme.calc.Desk')
+  .use({ calculator })
+  .use({ audit })                                  // both use history: it is deployed once, shared
   .action('add', AddRequest, Type.Object({ sum: Type.Number(), count: Type.Number() }), async (req, { deps }) => {
     const { sum } = await deps.calculator.add(req)
     return { sum, count: await deps.audit.count() }
@@ -59,7 +59,7 @@ export const desk = Nano.interface('acme.calc.Desk')
 // #endregion nest
 
 // #region emit
-export const clock = Nano.interface('acme.clock.Clock')
+export const clock = Nano.create('acme.clock.Clock')
   .emit('tick', Type.Number(), async function* () { for (let n = 1; n <= 3; n++) yield n })
   .action('start', Type.Null(), Type.Null(), () => null)
 // #endregion emit

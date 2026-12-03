@@ -29,7 +29,7 @@ Use this repository as a template (GitHub's "Use this template"), then rename:
 
 1. `package.json`: `name`, `description`, `version`.
 2. The provider `acme.template` (`src/index.ts`, `nano.json`'s `modules` and pod `implementation`s), the
-   implementation coordinates `acme.template/…` and the interfaces `acme.template.Calculator`… (each chain's `Nano.interface(...)`, and the
+   implementation coordinates `acme.template/…` and the interfaces `acme.template.Calculator`… (each chain's `Nano.create(...)`, and the
    pipe's `source` and `target`): use your own namespace. A host refuses an import that clashes with a name it has.
 3. The tags (`nano-calculator`, `nano-graph-calculator`) in `src/index.ts`: custom element names need a dash.
 4. The **Open it in nano** link above: point its `?src=` at your own Pages URL (your `nano.json`). From another origin
