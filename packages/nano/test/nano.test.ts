@@ -57,3 +57,35 @@ test('.emit is an event the host can hear', async () => {
   expect(got).toEqual([1, 2])
   await app.app.close()
 })
+
+test('.emit without a source is published by name from an action', async () => {
+  const calc = Nano.interface('acme.calc.Pub')
+    .emit('calculated', Type.Number())
+    .action('add', AddRequest, Type.Number(), async ({ x, y }, { publish }) => {
+      await publish('calculated', x + y)
+      if (x < 0) {
+        // @ts-expect-error: not an event of this chain
+        await publish('add', 1)
+        // @ts-expect-error: data must fit the event's schema
+        await publish('calculated', 'no')
+      }
+      return x + y
+    })
+  const app = await calc.deploy()
+  const heard = app.calculated()
+  await app.add({ x: 2, y: 3 })
+  for await (const n of heard) { expect(n).toBe(5); break }
+  await app.app.close()
+})
+
+test('an .emit source can publish another event by name', async () => {
+  const pair = Nano.interface('acme.calc.Pair')
+    .emit('a', Type.Number())
+    .emit('b', Type.Number(), async function* ({ publish }) { await publish('a', 1) })
+    .action('ping', Type.Null(), Type.Null(), () => null)
+  const app = await pair.deploy()
+  const heard = app.a()
+  await app.ping()
+  for await (const n of heard) { expect(n).toBe(1); break }
+  await app.app.close()
+})

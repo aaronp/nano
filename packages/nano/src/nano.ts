@@ -30,8 +30,14 @@ type ActionOp<I extends TSchema, O extends TSchema> = ReturnType<typeof Op.actio
 type EventOp<D extends TSchema> = ReturnType<typeof Op.event<D>>
 type IfaceOf<U extends Record<string, any>> = ReturnType<typeof Interface.define<U>>
 
-/** What a handler gets beside its input: nano's own context (deps typed by `.use`), plus this instance's state. */
-type Handle<D extends Record<string, Interface>, S> = NanoContext<D> & { readonly state: S }
+/** The chain's own events so far, by name. */
+type EventNames<U> = { [K in keyof U]: U[K] extends { kind: 'event' } ? K : never }[keyof U] & string
+type EventData<E> = E extends EventOp<infer T> ? Static<T> : never
+/** What a handler gets beside its input: nano's own context (deps typed by `.use`), plus this instance's state, and
+ *  `publish` also taking one of the chain's own events (declared earlier in the chain) by name. */
+type Handle<U, D extends Record<string, Interface>, S> = NanoContext<D> & { readonly state: S } & {
+  publish<N extends EventNames<U>>(name: N, data: EventData<U[N]>): Promise<void>
+}
 
 type AnyNano = Nano<string, any, any, any>
 type Ops = Record<string, { op: any; fn: (input: any, h: any) => unknown }>
@@ -47,9 +53,9 @@ export type Nano<C extends string, U extends Record<string, any>, D extends Reco
   state<T>(init: () => T): Nano<C, U, D, T>
   use<B extends AnyNano>(b: B): Nano<C, U, D & { [K in B['role']]: B['interface'] }, S>
   action<N extends string, I extends TSchema, O extends TSchema>(name: N, input: I, output: O,
-    fn: (req: Static<I>, h: Handle<D, S>) => Static<O> | Promise<Static<O>>): Nano<C, U & { [K in N]: ActionOp<I, O> }, D, S>
+    fn: (req: Static<I>, h: Handle<U, D, S>) => Static<O> | Promise<Static<O>>): Nano<C, U & { [K in N]: ActionOp<I, O> }, D, S>
   emit<N extends string, T extends TSchema>(name: N, data: T,
-    gen: (h: Handle<D, S>) => AsyncIterable<Static<T>>): Nano<C, U & { [K in N]: EventOp<T> }, D, S>
+    gen?: (h: Handle<U, D, S>) => AsyncIterable<Static<T>>): Nano<C, U & { [K in N]: EventOp<T> }, D, S>
   /** One runtime, a lazy pod per builder reached through `.use` (shared ones once), a call edge per `.use`. */
   deploy(): Promise<Interface.Type<IfaceOf<U>> & { readonly app: Application }>
 }
@@ -60,6 +66,9 @@ const roleOf = (coord: string) => { const n = coord.slice(coord.lastIndexOf('.')
 const nsOf = (coord: string) => coord.slice(0, coord.lastIndexOf('.'))
 const must = <T>(r: NanoResult<T>): T => { if (!r.ok) throw new Error(`${r.fail.type}: ${r.fail.reason}`); return r.value }
 
+/** An event's source when it is only published by handlers. */
+const none = async function* () {}
+
 function chain(spec: Spec): AnyNano {
   const { coord, ops, uses, init } = spec
   let iface: Interface | undefined, impl: Implementation | undefined
@@ -68,10 +77,12 @@ function chain(spec: Spec): AnyNano {
     .needs(Object.fromEntries(uses.map(u => [u.role, u.interface])))
     .make(ctx => {
       const state = init?.()   // once per instance: a restart starts fresh
-      const handle = (c: object) => Object.assign(Object.create(c), { state })
+      const handle = (c: NanoContext) => Object.assign(Object.create(c), {   // publish: also by the chain's own event name
+        state, publish: (o: unknown, d: unknown) => c.publish(typeof o === 'string' ? (api().ops as any)[o] : o, d as never),
+      })
       return Object.fromEntries(Object.entries(ops).map(([name, { op, fn }]) => [name, op.kind === 'event'
         ? () => fn(undefined, handle(ctx))
-        : (input: unknown, invocation?: object) => fn(input, handle(invocation ?? ctx))])) as never   // invocation: continues the message's chain
+        : (input: unknown, invocation?: NanoContext) => fn(input, handle(invocation ?? ctx))])) as never   // invocation: continues the message's chain
     })
   return {
     coord, role: roleOf(coord), uses,
@@ -80,7 +91,7 @@ function chain(spec: Spec): AnyNano {
     state: i => chain({ ...spec, init: i }),
     use: b => chain({ ...spec, uses: [...uses, b] }),
     action: (name, input, output, fn) => chain({ ...spec, ops: { ...ops, [name]: { op: Op.action(input, output), fn } } }),
-    emit: (name, data, gen) => chain({ ...spec, ops: { ...ops, [name]: { op: Op.event(data), fn: (_: unknown, h: unknown) => gen(h as never) } } }),
+    emit: (name, data, gen) => chain({ ...spec, ops: { ...ops, [name]: { op: Op.event(data), fn: (_: unknown, h: unknown) => (gen ?? none)(h as never) } } }),
     deploy: () => deploy(chain(spec)),
   } as AnyNano
 }
