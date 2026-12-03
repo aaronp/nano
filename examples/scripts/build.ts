@@ -30,7 +30,17 @@ export const EXAMPLES: Record<string, Record<string, string>> = {
   template: { 'acme.template': '../templates/nano-template/src/index.ts' },
 }
 /** An example's nano.json when it is not <name>/nano.json (the template's is made by its app); runtimes renamed in the combined file. */
-const SOURCE: Record<string, () => Promise<any>> = { template: async () => (await import('../../templates/nano-template/src/app.ts')).nanoJson() }
+const SOURCE: Record<string, () => Promise<any>> = { template: () => imported('../templates/nano-template/src/app.ts').then(m => m.nanoJson()) }
+/** Imports a module from outside the workspace (the template is not one): bundled with the libraries left bare, into
+ *  examples/node_modules/.cache, so they resolve through this workspace's node_modules. */
+async function imported(entry: string) {
+  const outdir = join(import.meta.dir, '..', 'node_modules/.cache/examples-build')
+  rmSync(outdir, { recursive: true, force: true })
+  const out = await Bun.build({ entrypoints: [join(import.meta.dir, '..', entry)], outdir, format: 'esm', target: 'bun',
+    naming: `[name]-${Date.now()}.js`, external: ['@pritzlaff/*', 'lit', 'lit/*', 'typebox', 'typebox/*'] })
+  if (!out.success) throw new AggregateError(out.logs, `build failed: ${entry}`)
+  return import(out.outputs[0]!.path)
+}
 const RENAME: Record<string, Record<string, string>> = { template: { main: 'acme.template.main' } }
 const SHARED: Record<string, string> = { 'example.kv': '../kv/example.kv.js' }
 

@@ -68,6 +68,8 @@ test('flows are typed end to end', () => {
   theApp.subscribe(calculator.actions.calculate.andThen(c => c.result))
   // @ts-expect-error: append takes a number, not a Calculated
   theApp.subscribe(calculator.actions.calculate.andThen(log.actions.append))
+  // @ts-expect-error: a number | string does not fit append's number
+  theApp.subscribe(calculator.actions.calculate.andThen(c => (c.result > 0 ? c.result : 'none')).andThen(log.actions.append))
   // @ts-expect-error: a handle to an event is not a pipe's target
   calculator.actions.calculate.andThen(calculator.events.calculated)
 })

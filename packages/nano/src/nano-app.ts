@@ -25,7 +25,7 @@ export type Flow<T> = { readonly kind: 'flow'; readonly steps: readonly Step[]; 
 /** A flow ending in a function: it must still reach a handle. */
 export type Pending<T> = { readonly kind: 'pending'; readonly steps: readonly Step[]; andThen: Then<T> }
 type Then<T> = {
-  <H extends OpHandle<Op<any, any, 'action'>>>(h: H & (T extends InOf<H['op']> ? unknown : never)): Flow<OutOf<H['op']>>
+  <H extends OpHandle<Op<any, any, 'action'>>>(h: H & ([T] extends [InOf<H['op']>] ? unknown : never)): Flow<OutOf<H['op']>>
   <R>(fn: (x: T) => R | Promise<R>): Pending<Awaited<R>>
 }
 type Step = OpHandle | ((x: any) => unknown)
