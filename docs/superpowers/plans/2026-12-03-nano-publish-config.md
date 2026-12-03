@@ -102,7 +102,7 @@ test('a config that does not fit its schema is refused at .deploy()', async () =
 
 - [ ] **Step 2: Run** — Expected: FAIL (`config` is not a function).
 
-- [ ] **Step 3: Implement:** `Spec` gains `config?: { schema: TSchema; value: unknown }`; `implementation()` calls the builder's `.config(schema)` when present, and `handle` reads `config` from the build's context (the builder's `make` ctx has `config`); `deploy` uses `Pod.lazy(b.implementation, value)` (check `Pod.lazy`'s signature in `pod.ts`). Update `design.md`'s `Nano` row: `.emit(name, data, gen?)` (no source: published by a handler's `publish('<event>', data)`), `.config(schema, value)` (handlers get `config`; `.deploy()` places the pod with `value`).
+- [ ] **Step 3: Implement:** `Spec` gains `config?: { schema: TSchema; value: unknown }`; `implementation()` calls the builder's `.config(schema)` when present, and `handle` reads `config` from the build's context (the builder's `make` ctx has `config`); `deploy` uses `Pod.lazy(b.implementation, { config: value })`. Update `design.md`'s `Nano` row: `.emit(name, data, gen?)` (no source: published by a handler's `publish('<event>', data)`), `.config(schema, value)` (handlers get `config`; `.deploy()` places the pod with `value`).
 
 - [ ] **Step 4: Run** `cd packages/nano && bun test --isolate` (structure test included), `bunx tsc --noEmit` — Expected: PASS, `nano.ts` ≤ 150 lines, no baseline change.
 
