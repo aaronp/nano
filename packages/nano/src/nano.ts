@@ -17,6 +17,7 @@ import type { Application } from './application/index.ts'
 import type { NanoContext } from './context.ts'
 import { Interface } from './iface.ts'
 import type { Implementation } from './implementation.ts'
+import { app, flow, type Flow } from './nano-app.ts'
 import { deploy, nameOf, nsOf, type Inner } from './nano-deploy.ts'
 import { Op } from './op.ts'
 
@@ -28,7 +29,8 @@ type IfaceOf<U extends Record<string, any>> = ReturnType<typeof Interface.define
 type EventNames<U> = { [K in keyof U]: U[K] extends { kind: 'event' } ? K : never }[keyof U] & string
 type ActionNames<U> = { [K in keyof U]: U[K] extends { kind: 'action' } ? K : never }[keyof U] & string
 /** A handle to one op of a chain: that chain's pod and that op (an end of a pipe). */
-export type OpHandle<O = any> = { readonly chain: AnyNano; readonly op: O }
+export type OpHandle<O = any> = { readonly chain: AnyNano; readonly op: O; andThen: Flow<OutOf<O>>['andThen'] }
+type OutOf<O> = O extends Op<any, infer S, any> ? Static<Exclude<S, undefined>> : never
 type EventData<E> = E extends EventOp<infer T> ? Static<T> : never
 /** What a handler gets beside its input: nano's own context (deps typed by `.use`), plus this instance's state, and
  *  `publish` also taking one of the chain's own events (declared earlier in the chain) by name. */
@@ -80,7 +82,7 @@ function chain(spec: Spec): Inner {
         ? () => fn(undefined, handle(ctx))
         : (input: unknown, invocation?: NanoContext) => fn(input, handle(invocation ?? ctx))])) as never   // invocation: continues the message's chain
     })
-  const handles = (kind: string) => () => Object.fromEntries(Object.values(api().ops).filter(o => o.kind === kind).map(o => [o.name, { chain: self, op: o }]))
+  const handles = (kind: string) => () => Object.fromEntries(Object.values(api().ops).filter(o => o.kind === kind).map(o => { const h = { chain: self, op: o, andThen: (next: never) => flow([h as never, next]) }; return [o.name, h] }))
   const self = {
     coord, uses, cfg,
     get interface() { return api() },
@@ -99,4 +101,6 @@ function chain(spec: Spec): Inner {
 
 export const Nano = {
   create: <C extends string>(coord: C): Nano<C, {}, {}, undefined> => chain({ coord, ops: {}, uses: [] }) as never,
+  /** The module: chains placed by key and connected by flows (`nano-app.ts`). */
+  app: (namespace: string) => app<{}>(namespace),
 }
