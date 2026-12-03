@@ -89,3 +89,31 @@ test('an .emit source can publish another event by name', async () => {
   for await (const n of heard) { expect(n).toBe(1); break }
   await app.app.close()
 })
+
+test('.config reaches handlers and .deploy() places the pod with its value', async () => {
+  const Precision = Type.Object({ precision: Type.Number() })
+  const calc = Nano.interface('acme.calc.Rounded').config(Precision, { precision: 2 })
+    .action('div', AddRequest, Type.Number(), ({ x, y }, { config }) => Number((x / y).toFixed(config.precision)))
+  const app = await calc.deploy()
+  expect(await app.div({ x: 1, y: 3 })).toBe(0.33)
+  expect(app.app.deployment().pods.rounded!.config).toEqual({ precision: 2 })
+  await app.app.close()
+})
+
+test('a used chain is placed with its own config', async () => {
+  const store = Nano.interface('acme.calc.Store').config(Type.Object({ n: Type.Number() }), { n: 1 })
+    .action('n', Type.Null(), Type.Number(), (_, { config }) => config.n)
+  const root = Nano.interface('acme.calc.Root').use(store)
+    .action('get', Type.Null(), Type.Number(), (_, { deps, config }) => { const none: undefined = config; return deps.store.n() })
+  const app = await root.deploy()
+  expect(await app.get()).toBe(1)
+  expect(app.app.deployment().pods.store!.config).toEqual({ n: 1 })
+  expect(app.app.deployment().pods.root!.config).toBeUndefined()
+  await app.app.close()
+})
+
+test('a config that does not fit its schema is refused at .deploy()', async () => {
+  const bad = Nano.interface('acme.calc.Bad').config(Type.Object({ n: Type.Number() }), { n: 'x' } as never)
+    .action('ping', Type.Null(), Type.Null(), () => null)
+  await expect(bad.deploy()).rejects.toThrow(/config does not fit/)
+})
