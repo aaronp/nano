@@ -29,7 +29,32 @@ values when they need what the chain doesn't say.
 - No new docs features, theme or playground changes beyond the sidebar.
 - Not a rewrite of At a glance or the Recipes (only their links are fixed).
 
-## Page map
+## Amendment (2026-12-03, after `Nano.app`)
+
+`Nano` gained published-only events, `.config`, `Nano.create`, `.use({ … })`, op handles and `Nano.app` (specs
+`2026-12-03-nano-publish-config-design.md`, `2026-12-03-nano-app-connections-design.md`). Learn gains a
+**Connections** page (`Nano.app`, `.andThen`, mappers; compiled vs nano-ui's dynamic `map`), Pods starts from a chain's
+`.config`, and the pipe page shrinks to what `.andThen` doesn't show (a pipe as deployment data, and the fit check).
+This table replaces the one below:
+
+| Section | Page (tutorial file / docs page) | From today's |
+|---|---|---|
+| Learn | 01 Plain TypeScript | 01 |
+| Learn | 02 A chain: `Nano.create`, `.action`, `.deploy()`, typed client, schemas checked | 02, 03, 05 |
+| Learn | 03 Failures | 06 |
+| Learn | 04 Events: `.emit` (with and without a source), `publish('…')`, listening | 07 |
+| Learn | 05 Dependencies, state and config: `.use({ … })`, `.state`, `.config` | 08 (first half), 11 (config) |
+| Learn | 06 Connections: `Nano.app`, handles, `.andThen` (pipe, mapper) | new; 09 |
+| Learn | 07 A view, 08 In the host, 09 Packaging (no tutorial file) | 16, 17, 18 |
+| Underneath | 10 The contract and the builder | 02, 03, 06 raw |
+| Underneath | 11 What `.deploy()` does: Registry, `AppDeployment`, `Application`, `get` vs `app.call` | 04, 05 |
+| Underneath | 12 Swapping by call edge (a second History by the builder) | 08 (second half) |
+| Underneath | 13 A pipe, by hand (deployment data; the fit check, refused) | 09 |
+| Underneath | 14 NanoContext | 10 |
+| Underneath | 15 Pods (eager, lazy, one chain placed twice with two configs) | 11 |
+| Underneath | 16 Isolation, 17 Policies, 18 The Application, 19 An app gateway | 12–15 |
+
+## Page map (superseded by the amendment above)
 
 One numbering in `examples/tutorial/NN-*.ts` (the playground globs that folder). Pages:
 
