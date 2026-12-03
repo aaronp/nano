@@ -44,6 +44,13 @@ describe('the template, headless', () => {
     expect(await app.call('main', 'history').load(null)).toEqual(success([]))
   })
 
+  test('evaluate answers like calculate, and publishes nothing: the history stays empty', async () => {
+    const { app } = await open()
+    const main = app.runtime('main')
+    expect(await main.get(calculator.interface).evaluate({ a: 2, op: '*', b: 3 })).toEqual({ a: 2, op: '*', b: 3, result: 6 })
+    expect(await main.get(history.interface).load()).toEqual([])
+  })
+
   test('each op', async () => {
     const calc = (await open()).app.call('main', 'calculator')
     for (const [op, result] of [['+', 7], ['-', 3], ['*', 10], ['/', 2.5]] as const)

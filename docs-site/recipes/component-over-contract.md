@@ -20,10 +20,10 @@ Because a component only knows the contract, a pod can offer several. The calcul
 
 <<< @/../templates/nano-template/src/index.ts#views
 
-`<nano-graph-calculator>` plots `y = x op b` for x from -10 to 10, one `calculate` per point, in the host's theme (`--nano-*` tokens):
+`<nano-graph-calculator>` plots `y = x op b` for x from -10 to 10, in the host's theme (`--nano-*` tokens). It calls `evaluate`, once per point: the same answer as `calculate`, but it publishes nothing, so plotting saves nothing to the history. A view that only looks calls an op without effects; the contract offers one for it.
 
 <<< @/../templates/nano-template/src/graph-calculator.ts#graph-plot
 
-**When it runs:** open the calculator's panel, then choose `nano-graph-calculator` in the app bar's **View**: the panel draws the line, and each point is a call you can see in Messages. A Sandboxed pod shows its first view only.
+**When it runs:** open the calculator's panel, then choose `nano-graph-calculator` in the app bar's **View**: the panel draws the line, each point an `evaluate` you can see in Messages, and the history is unchanged. A Sandboxed pod shows its first view only.
 
 <OpenInNano src="examples/template/nano.json"/>

@@ -12,7 +12,7 @@ It ships a calculator with a history, two pods in one provider, `acme.template`,
 
 - **calculator** (`src/calculator.ts`, a `Nano` chain): `calculate` (`{ a, op, b }`, `op` one of `+ - * /`, answered
   with the same and its `result`) and the event `calculated`, published with each result; division by zero fails
-  `invalid-input`. It offers two views over the one contract: `<nano-calculator>` (`src/basic-calculator.ts`: two
+  `invalid-input`; `evaluate` answers the same and publishes nothing (for views that only look). It offers two views over the one contract: `<nano-calculator>` (`src/basic-calculator.ts`: two
   number inputs, an operator, `=`, the result and the history list), the default, and `<nano-graph-calculator>`
   (`src/graph-calculator.ts`: plots `y = x op b` for x from -10 to 10);
 - **history** (`src/history.ts`, a `Nano` chain): `save` and `load`, kept in `localStorage` (memory where there is none).

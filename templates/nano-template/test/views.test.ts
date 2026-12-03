@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import type { ViewTarget } from '@pritzlaff/nano-ui'
 import { must, open } from './app.ts'
 import { calculator } from '../src/calculator.ts'
+import { history } from '../src/history.ts'
 
 type El = HTMLElement & { target: ViewTarget; updateComplete: Promise<unknown> }
 const mount = async (tag: string, t: ViewTarget) => {
@@ -22,7 +23,8 @@ const silent = () => ({ [Symbol.asyncIterator]() { return { next: () => new Prom
 /** A plain object standing in for the calculator: `fn` gives each result; it records every input. */
 const fake = (fn: (x: { a: number; op: string; b: number }) => number) => {
   const calls: { a: number; op: string; b: number }[] = []
-  return { calls, async calculate(x: { a: number; op: '+' | '-' | '*' | '/'; b: number }) { calls.push(x); return { ...x, result: fn(x) } }, calculated: silent }
+  const answer = async (x: { a: number; op: '+' | '-' | '*' | '/'; b: number }) => { calls.push(x); return { ...x, result: fn(x) } }
+  return { calls, calculate: answer, evaluate: answer, calculated: silent }
 }
 const settle = async (el: El) => { for (let i = 0; i < 5; i++) { await Bun.sleep(5); await el.updateComplete } }
 const type = (el: El, label: string, value: string) => {
@@ -101,6 +103,12 @@ test('in a host whose runtime has no History (get throws, as in a sandboxed fram
   expect(el.shadowRoot!.querySelectorAll('li').length).toBe(0)
 })
 
+test('in a host whose pod has no Calculator: it shows, empty, and nothing throws', async () => {
+  const none = () => { throw Object.assign(new Error('not-found'), { fail: { type: 'not-found', reason: 'no Calculator' } }) }
+  const el = await mount('nano-graph-calculator', { app: { runtime: () => ({ get: none }) }, runtime: 'main', pod: 'log' } as never)
+  expect(el.shadowRoot!.querySelector('svg[aria-label="graph"]')).not.toBeNull()
+})
+
 describe('<nano-graph-calculator>', () => {
   test('y = x * 2: 21 calls for x = -10…10, one line of 21 points', async () => {
     const calc = fake(({ a, b }) => a * b)
@@ -114,7 +122,8 @@ describe('<nano-graph-calculator>', () => {
   })
 
   test('/ 0 fails at every point: the reason in an alert, no line, no NaN', async () => {
-    const calc = { calls: [], async calculate() { throw Object.assign(new Error('division by zero'), { fail: { type: 'invalid-input', reason: 'division by zero' } }) }, calculated: silent }
+    const fails = async () => { throw Object.assign(new Error('division by zero'), { fail: { type: 'invalid-input', reason: 'division by zero' } }) }
+    const calc = { calls: [], calculate: fails, evaluate: fails, calculated: silent }
     const el = await mountWith('nano-graph-calculator', { calc })
     type(el, 'operator', '/'); type(el, 'b', '0')
     await settle(el)
@@ -123,12 +132,13 @@ describe('<nano-graph-calculator>', () => {
     expect(el.shadowRoot!.innerHTML).not.toContain('NaN')
   })
 
-  test('in a host: target gives it the calculator pod', async () => {
+  test('in a host: target gives it the calculator pod; plotting saves nothing to the history', async () => {
     const { app, registry } = await open()
     const el = await mount('nano-graph-calculator', { app, registry, runtime: 'main', pod: 'calculator' })
     type(el, 'operator', '+'); type(el, 'b', '1')
     await settle(el)
     expect(el.shadowRoot!.querySelector('polyline')!.getAttribute('points')!.trim().split(/\s+/).length).toBe(21)
+    expect(await app.runtime('main').get(history.interface).load()).toEqual([])
   })
 })
 

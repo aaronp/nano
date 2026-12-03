@@ -28,7 +28,9 @@ intuitive. Each entry: what a person has to know or write → what would remove 
 5. **A component has no side-effect-free op to call.** The graph calls `calculate` 21 times per redraw; each publishes
    `calculated`, and the pipe saves all 21 to the history (seen in the host run). Nothing in the contract says
    `calculate` has effects downstream. → a pure op (`evaluate`) beside the publishing one, or the component batching
-   one call (`plot(op, b, xs)`); a contract-level note of which ops publish. B: no. (Template fix, not a model change.)
+   one call (`plot(op, b, xs)`); a contract-level note of which ops publish. B: no. **Fixed in the template** (final
+   review): `evaluate`, `calculate` without the publish; the graph calls it. Still true in general: a contract doesn't
+   say which ops publish.
 6. **`runtime.get(iface)` throws when no pod provides it**, while a got client's calls fail per call. `hosted` first
    assumed the latter, so a runtime without History (a sandboxed frame; a calculator picked into `main`) threw in the
    `target` setter and the view never appeared (caught by `e2e/cross-origin.e2e.ts`, fixed with a test). → document it

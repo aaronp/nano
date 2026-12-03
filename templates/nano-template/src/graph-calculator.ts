@@ -1,4 +1,4 @@
-// <nano-graph-calculator>'s face: plots y = x op b for x = -10…10, one `calculate` per point, in the host's theme
+// <nano-graph-calculator>'s face: plots y = x op b for x = -10…10, one `evaluate` per point (nothing saved), in the host's theme
 // (the --nano-* tokens). The same contract as <nano-calculator>: `calc` is a typed client, wherever it comes from.
 import { LitElement, css, html, svg } from 'lit'
 import { base, kit, t, tv } from '@pritzlaff/nano-elements'
@@ -27,7 +27,7 @@ export class GraphCalculator extends LitElement {
   private async plot() {
     const calc = this.calc, run = ++this.run, op = this.op, b = Number(this.b)
     if (!calc) return
-    const got = await Promise.all(XS.map(a => calc.calculate({ a, op, b }).then(r => [a, r.result] as [number, number], (e: unknown) => e)))
+    const got = await Promise.all(XS.map(a => calc.evaluate({ a, op, b }).then(r => [a, r.result] as [number, number], (e: unknown) => e)))
     if (run !== this.run) return
     const ok = got.filter((g): g is [number, number] => Array.isArray(g) && Number.isFinite(g[1]))
     this.points = ok

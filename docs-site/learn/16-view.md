@@ -19,7 +19,7 @@ A pod has no screen of its own. A **view** is a web component over the pod's **c
 
 <<< @/../templates/nano-template/src/index.ts#views
 
-The calculator offers a second view over the same contract, `<nano-graph-calculator>`, which plots `y = x op b` by calling `calculate` once per point. A host shows each pod in its implementation's first view; the app bar's **View** picker lists the others. A pod with none gets a generic one, showing its interfaces and ops.
+The calculator offers a second view over the same contract, `<nano-graph-calculator>`, which plots `y = x op b` by calling `evaluate` (`calculate` without publishing) once per point. A host shows each pod in its implementation's first view; the app bar's **View** picker lists the others. A pod with none gets a generic one, showing its interfaces and ops.
 
 ## What happens when it runs
 

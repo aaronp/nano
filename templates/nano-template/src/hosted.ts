@@ -18,7 +18,7 @@ export function hosted<T extends new (...args: any[]) => Takes>(Base: T): T {
       this.#target = t
       if (!t) return
       const at = t.app.runtime(t.runtime)
-      this.calc = at.get(calculator.interface, { pod: t.pod })              // this pod
+      this.calc = one(() => at.get(calculator.interface, { pod: t.pod }))   // this pod, if it is a calculator
       if ('history' in this) this.history = one(() => at.get(history.interface))   // the runtime's one History, if it can reach one
     }
   }
