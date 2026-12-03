@@ -59,6 +59,18 @@ describe('the template, headless', () => {
     expect(await main.get(history.interface).load()).toEqual([{ a: 1, op: '/', b: 3, result: 0.333333 }])
   })
 
+  test('a deployment that gives the calculator no config (saved before it had one) still loads, at 6 places', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'nano-template-noconfig-'))
+    try {
+      const f = await Bun.file(new URL('../nano.json', import.meta.url)).json()
+      delete f.pods.calculator.config
+      const file = join(dir, 'nano.json')
+      await Bun.write(file, JSON.stringify(f))
+      const { app } = await open(pathToFileURL(file))
+      expect(must(await app.call('main', 'calculator').calculate({ a: 2, op: '/', b: 3 }))).toMatchObject({ result: 0.666667 })
+    } finally { rmSync(dir, { recursive: true, force: true }) }
+  })
+
   test('each op', async () => {
     const calc = (await open()).app.call('main', 'calculator')
     for (const [op, result] of [['+', 7], ['-', 3], ['*', 10], ['/', 2.5]] as const)

@@ -11,7 +11,7 @@ const invalid = (reason: string) => Object.assign(new Error(reason), { fail: { t
 const evaluate = ({ a, op, b }: Static<typeof Sum>, { config }: { config: Static<typeof Precision> }): Static<typeof Calculated> => {
   if (op === '/' && b === 0) throw invalid('division by zero')
   const result = op === '+' ? a + b : op === '-' ? a - b : op === '*' ? a * b : a / b
-  return { a, op, b, result: Number(result.toFixed(config.precision)) }
+  return { a, op, b, result: Number(result.toFixed(config?.precision ?? 6)) }
 }
 
 // #region calculator
