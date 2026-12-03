@@ -4,7 +4,7 @@
 
 **Goal:** `.emit(name, data)` without a source, `publish('<own event>', data)` in handlers, and `.config(schema, value)` on a `Nano` chain; the template uses all three.
 
-**Architecture:** All in `packages/nano/src/nano.ts` (119 lines; must stay ≤ 150). The handler context (`Handle`) gains a typed `publish` overload by name and `config`; the chain's `Spec` gains `config?: { schema, value }`, passed to the builder's `.config(schema)` and to `Pod.lazy(impl, value)` in `deploy`.
+**Architecture:** All in `packages/nano/src/nano.ts` (119 lines; must stay ≤ 150). The handler context (`Handle`) gains a typed `publish` overload by name and `config`; the chain's `Spec` gains `config?: { schema, value }`, passed to the builder's `.config(schema)` and to `Pod.lazy(impl, { config: value })` in `deploy`.
 
 **Tech Stack:** TypeScript, TypeBox, bun test.
 
