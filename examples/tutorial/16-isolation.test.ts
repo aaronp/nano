@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
-import { main } from './12-isolation.ts'
+import { main } from './16-isolation.ts'
 
-test('step 12: a sandbox pod runs as the host isolates it; with no host to isolate it, it fails', async () => {
+test('underneath 16: a sandbox pod runs as the host isolates it; with no host to isolate it, it fails', async () => {
   const lines: string[] = []
   await main(l => lines.push(l))
   expect(lines).toEqual([

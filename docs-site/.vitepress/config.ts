@@ -23,7 +23,9 @@ const serveShared = {
 const learn = [['01-plain', 'Plain TypeScript'], ['02-chain', 'A chain'], ['03-failures', 'Failures'], ['04-events', 'Events'],
   ['05-dependencies', 'Dependencies, state and config'], ['06-connections', 'Connections'],
   ['07-view', 'A view'], ['08-host', 'In the host'], ['09-packaging', 'Packaging']]
-const underneath = [['10-contract', 'The contract and the builder'], ['11-deploy', 'What .deploy() does']]
+const underneath = [['10-contract', 'The contract and the builder'], ['11-deploy', 'What .deploy() does'], ['12-swap', 'Swapping by call edge'],
+  ['13-pipe', 'A pipe, by hand'], ['14-context', 'NanoContext'], ['15-pods', 'Pods'], ['16-isolation', 'Isolation'], ['17-policies', 'Policies'],
+  ['18-application', 'The Application'], ['19-gateway', 'An app gateway']]
 const recipes = ['pipeline', 'host-pods', 'deploying-pods', 'listening-view', 'component-over-contract']
 const title = (s: string) => (s[0].toUpperCase() + s.slice(1)).replace(/-/g, ' ')
 

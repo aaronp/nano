@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
-import { main } from './09-pipe.ts'
+import { main } from './13-pipe.ts'
 
-test('step 9: the pipe saves each calculation; a pipe whose schemas differ is refused', async () => {
+test('underneath 13: the pipe saves each calculation; a pipe whose schemas differ is refused', async () => {
   const lines: string[] = []
   await main(l => lines.push(l))
   expect(lines).toEqual([

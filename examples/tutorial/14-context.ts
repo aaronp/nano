@@ -1,16 +1,17 @@
-// Step 10: what `make` is given: the NanoContext, to call, publish to and listen to other pods, and to clean up.
+// Underneath 14: the NanoContext, once per build: what the builder's `make` is given (a chain's handlers get it per call).
 import { Type, type Static } from 'typebox'
-import { AppDeployment, Application, Coord, Op, Pod, Registry, Schema, type Fail, type NanoResult } from '@pritzlaff/nano-core'
+import { AppDeployment, Application, Coord, Nano, Op, Pod, Provider, Registry, Schema, type Fail, type NanoResult } from '@pritzlaff/nano-core'
 
 const ns = Coord.namespace('acme.calc')
 const Operator = Type.Union([Type.Literal('+'), Type.Literal('-'), Type.Literal('*'), Type.Literal('/')])
 const Sum = Schema.define(Type.Object({ a: Type.Number(), op: Operator, b: Type.Number() }), 'Sum')
 const Calculated = Schema.define(Type.Object({ a: Type.Number(), op: Operator, b: Type.Number(), result: Type.Number() }), 'Calculated')
 const Calculator = ns.interface('Calculator', { calculate: Op.action(Sum, Calculated), calculated: Op.event(Calculated) })
-const History = ns.interface('History', {
-  save: Op.action(Calculated, Type.Null()),
-  load: Op.action(Type.Null(), Type.Array(Calculated)),
-})
+const history = Nano.create('acme.calc.History')
+  .state(() => [] as Static<typeof Calculated>[])
+  .action('save', Calculated, Type.Null(), (c, { state }) => { state.push(c); return null })
+  .action('load', Type.Null(), Type.Array(Calculated), (_, { state }) => state)
+const History = history.interface
 
 const compute = ({ a, op, b }: Static<typeof Sum>) => {
   if (op === '/' && b === 0) throw invalid('division by zero')
@@ -54,17 +55,12 @@ const raw = Calculator.impl(ns.implementationId('raw'))
   }))
 // #endregion raw
 
-const history = History.impl(ns.implementationId('history')).make(() => {
-  const saved: Static<typeof Calculated>[] = []
-  return { async save(c) { saved.push(c) }, async load() { return saved } }
-})
-
 export async function main(log: (line: string) => void) {
   const registry = Registry.create(), calc = calculator(log)
-  must(registry.add(ns.provider([calc, raw, history])))
+  must(registry.add(Provider.define('acme.calc', [calc, raw, history.implementation])))
   // #region deployment
   const deployment: AppDeployment = {
-    pods: { calculator: Pod.lazy(calc), raw: Pod.lazy(raw), history: Pod.lazy(history) },
+    pods: { calculator: Pod.lazy(calc), raw: Pod.lazy(raw), history: Pod.lazy(history.implementation) },
     runtimes: { main: { pods: ['calculator', 'raw', 'history'], subscriptions: [
       { kind: 'call', from: 'calculator', to: 'history' },
       { kind: 'call', from: 'raw', to: 'history' },

@@ -1,20 +1,20 @@
 ---
-playground: 12-isolation
+playground: 16-isolation
 ---
 
 # Isolation
 
 A pod you did not write should not run with your page's full access. Its pod says where it runs: `isolation`, absent (or `'host'`) for the host itself, `'sandbox'`, `'isolated-sandbox'` or `'home-origin'` for a frame of its own. Nothing else about the pod changes:
 
-<<< @/../examples/tutorial/12-isolation.ts#deployment
+<<< @/../examples/tutorial/16-isolation.ts#deployment
 
 nano has no frames of its own. The **host** (the page or process running the Application) passes `isolate`: given a pod whose isolation is not `'host'`, it gives the implementation to build in its place, with the same coordinate. It is asked once per build, and every message to the pod goes to what it gave:
 
-<<< @/../examples/tutorial/12-isolation.ts#isolate
+<<< @/../examples/tutorial/16-isolation.ts#isolate
 
 Without `isolate`, there is nowhere to run it: a call fails `invalid-input`, `no host for isolation sandbox` (the last line printed).
 
-<<< @/../examples/tutorial/12-isolation.ts#no-host
+<<< @/../examples/tutorial/16-isolation.ts#no-host
 
 ## What it prints
 
@@ -36,4 +36,4 @@ Here a passkey pod runs in a `'home-origin'` frame, its events piped to a log:
 
 <OpenInNano src="examples/originkey/nano.json"/>
 
-Next, [policies](/learn/13-policies): which messages a runtime lets through.
+Next, [policies](/underneath/17-policies): which messages a runtime lets through.

@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
-import { main } from './13-policies.ts'
+import { main } from './17-policies.ts'
 
-test('step 13: the policy lets the calculator save and refuses the host, in code and as data', async () => {
+test('underneath 17: the policy lets the calculator save and refuses the host, in code and as data', async () => {
   const lines: string[] = []
   await main(l => lines.push(l))
   expect(lines).toEqual([

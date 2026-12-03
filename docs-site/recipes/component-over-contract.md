@@ -1,6 +1,6 @@
 # A component over a contract
 
-A web component for a pod takes the pod's **contract** as typed clients, not the pod itself. It never asks where the pod runs, so one component works in three places, unchanged. The template's `<nano-calculator>` takes `calc`, typed `Interface.Type<typeof calculator.interface>` ([a view](/learn/16-view)).
+A web component for a pod takes the pod's **contract** as typed clients, not the pod itself. It never asks where the pod runs, so one component works in three places, unchanged. The template's `<nano-calculator>` takes `calc`, typed `Interface.Type<typeof calculator.interface>` ([a view](/learn/07-view)).
 
 **On your own page.** `.deploy()` gives that same client, over a running Application:
 

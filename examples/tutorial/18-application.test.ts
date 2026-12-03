@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
-import { main } from './14-application.ts'
+import { main } from './18-application.ts'
 
-test('step 14: the deployment policy refuses one apply and allows the next, which adds the history', async () => {
+test('underneath 18: the deployment policy refuses one apply and allows the next, which adds the history', async () => {
   const lines: string[] = []
   await main(l => lines.push(l))
   expect(lines).toEqual([

@@ -1,28 +1,24 @@
-// Step 12: a pod runs on the host or in a sandbox; the Application asks the host for a sandboxed pod's stand-in.
+// Underneath 16: a pod runs on the host or in a sandbox; the Application asks the host for a sandboxed pod's stand-in.
 import { Type } from 'typebox'
-import { AppDeployment, Application, Coord, Op, Pod, Registry, Schema, type Implementation, type Fail, type NanoResult } from '@pritzlaff/nano-core'
+import { AppDeployment, Application, Nano, Pod, Provider, Registry, type Implementation, type Fail, type NanoResult } from '@pritzlaff/nano-core'
 
-const ns = Coord.namespace('acme.calc')
 const Operator = Type.Union([Type.Literal('+'), Type.Literal('-'), Type.Literal('*'), Type.Literal('/')])
-const Sum = Schema.define(Type.Object({ a: Type.Number(), op: Operator, b: Type.Number() }), 'Sum')
-const Calculated = Schema.define(Type.Object({ a: Type.Number(), op: Operator, b: Type.Number(), result: Type.Number() }), 'Calculated')
-const Calculator = ns.interface('Calculator', { calculate: Op.action(Sum, Calculated) })
+const Sum = Type.Object({ a: Type.Number(), op: Operator, b: Type.Number() })
+const Calculated = Type.Object({ a: Type.Number(), op: Operator, b: Type.Number(), result: Type.Number() })
 
 const invalid = (reason: string) => Object.assign(new Error(reason), { fail: { type: 'invalid-input', reason } satisfies Fail })
-const calculator = Calculator.impl(ns.implementationId('calculator'))
-  .make(() => ({
-    async calculate({ a, op, b }) {
-      if (op === '/' && b === 0) throw invalid('division by zero')
-      const result = op === '+' ? a + b : op === '-' ? a - b : op === '*' ? a * b : a / b
-      return { a, op, b, result }
-    },
-  }))
+const chain = Nano.create('acme.calc.Calculator')
+  .action('calculate', Sum, Calculated, ({ a, op, b }) => {
+    if (op === '/' && b === 0) throw invalid('division by zero')
+    return { a, op, b, result: op === '+' ? a + b : op === '-' ? a - b : op === '*' ? a * b : a / b }
+  })
+const calculator = chain.implementation, Calculator = chain.interface
 
 const must = <T>(r: NanoResult<T>): T => { if (!r.ok) throw new Error(r.fail.reason); return r.value }
 
 export async function main(log: (line: string) => void) {
   const registry = Registry.create()
-  must(registry.add(ns.provider([calculator])))
+  must(registry.add(Provider.define('acme.calc', [calculator])))
   // #region deployment
   const deployment: AppDeployment = {
     pods: { calculator: Pod.lazy(calculator, { isolation: 'sandbox' }) },

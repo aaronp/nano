@@ -1,39 +1,32 @@
-// Step 13: a runtime's policy says yes or no to each message; here only the calculator may save to the history.
+// Underneath 17: a runtime's policy says yes or no to each message; here only the calculator may save to the history.
 import { Type, type Static } from 'typebox'
-import { AppDeployment, Application, Coord, Op, Pod, PolicyRules, Registry, Schema, port, type Fail, type NanoResult, type Rule } from '@pritzlaff/nano-core'
+import { AppDeployment, Application, Nano, Pod, PolicyRules, Provider, Registry, port, type Fail, type NanoResult, type Rule } from '@pritzlaff/nano-core'
 
-const ns = Coord.namespace('acme.calc')
 const Operator = Type.Union([Type.Literal('+'), Type.Literal('-'), Type.Literal('*'), Type.Literal('/')])
-const Sum = Schema.define(Type.Object({ a: Type.Number(), op: Operator, b: Type.Number() }), 'Sum')
-const Calculated = Schema.define(Type.Object({ a: Type.Number(), op: Operator, b: Type.Number(), result: Type.Number() }), 'Calculated')
-const Calculator = ns.interface('Calculator', { calculate: Op.action(Sum, Calculated) })
-const History = ns.interface('History', {
-  save: Op.action(Calculated, Type.Null()),
-  load: Op.action(Type.Null(), Type.Array(Calculated)),
-})
+const Sum = Type.Object({ a: Type.Number(), op: Operator, b: Type.Number() })
+const Calculated = Type.Object({ a: Type.Number(), op: Operator, b: Type.Number(), result: Type.Number() })
 
 const invalid = (reason: string) => Object.assign(new Error(reason), { fail: { type: 'invalid-input', reason } satisfies Fail })
-const calculator = Calculator.impl(ns.implementationId('calculator'))
-  .needs({ history: History })
-  .make(({ deps }) => ({
-    async calculate({ a, op, b }) {
-      if (op === '/' && b === 0) throw invalid('division by zero')
-      const result = op === '+' ? a + b : op === '-' ? a - b : op === '*' ? a * b : a / b
-      await deps.history.save({ a, op, b, result })
-      return { a, op, b, result }
-    },
-  }))
-
-const history = History.impl(ns.implementationId('history')).make(() => {
-  const saved: Static<typeof Calculated>[] = []
-  return { async save(c) { saved.push(c) }, async load() { return saved } }
-})
+const historyChain = Nano.create('acme.calc.History')
+  .state(() => [] as Static<typeof Calculated>[])
+  .action('save', Calculated, Type.Null(), (c, { state }) => { state.push(c); return null })
+  .action('load', Type.Null(), Type.Array(Calculated), (_, { state }) => state)
+const calculatorChain = Nano.create('acme.calc.Calculator')
+  .use({ history: historyChain })
+  .action('calculate', Sum, Calculated, async ({ a, op, b }, { deps }) => {
+    if (op === '/' && b === 0) throw invalid('division by zero')
+    const done = { a, op, b, result: op === '+' ? a + b : op === '-' ? a - b : op === '*' ? a * b : a / b }
+    await deps.history.save(done)
+    return done
+  })
+const calculator = calculatorChain.implementation, Calculator = calculatorChain.interface
+const history = historyChain.implementation, History = historyChain.interface
 
 const must = <T>(r: NanoResult<T>): T => { if (!r.ok) throw new Error(r.fail.reason); return r.value }
 
 export async function main(log: (line: string) => void) {
   const registry = Registry.create()
-  must(registry.add(ns.provider([calculator, history])))
+  must(registry.add(Provider.define('acme.calc', [calculator, history])))
   // #region rules
   const rules: Rule[] = [
     { allow: 'call', from: 'calculator', toPort: port(History, History.ops.save) },

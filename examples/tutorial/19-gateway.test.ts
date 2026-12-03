@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
-import { main } from './15-gateway.ts'
+import { main } from './19-gateway.ts'
 
-test('step 15: one history placed in two runtimes is their only bridge, built once', async () => {
+test('underneath 19: one history placed in two runtimes is their only bridge, built once', async () => {
   const lines: string[] = []
   await main(l => lines.push(l))
   expect(lines).toEqual([
