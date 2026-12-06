@@ -18,7 +18,7 @@ const calculatorChain = Nano.create('acme.calc.Calculator')
 const historyChain = Nano.create('acme.calc.History')
   .state(() => [] as Static<typeof Calculated>[])
   .action('save', Calculated, Type.Null(), (c, { state }) => { state.push(c); return null })
-  .action('load', Type.Null(), Type.Array(Calculated), (_, { state }) => state)
+  .action('load', Type.Array(Calculated), ({ state }) => state)
 const calculator = calculatorChain.implementation, Calculator = calculatorChain.interface
 const history = historyChain.implementation, History = historyChain.interface
 

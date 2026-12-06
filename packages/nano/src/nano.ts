@@ -7,12 +7,13 @@
  *
  *   const history = Nano.create('acme.calc.History').state(() => ({ saved: [] as number[] }))
  *     .action('save', Type.Number(), Type.Null(), (n, { state }) => { state.saved.push(n); return null })
+ *     .action('load', Type.Array(Type.Number()), ({ state }) => state.saved)   // no input: the handler gets only the context
  *   const app = await Nano.create('acme.calc.Calculator').use({ history })
  *     .action('add', In, Out, async (req, { deps }) => { await deps.history.save(req.x + req.y); return { sum: req.x + req.y } })
  *     .deploy()
  *   await app.add({ x: 2, y: 3 })   // { sum: 5 }; app.app is the Application
  */
-import type { Static, TSchema } from 'typebox'
+import { Type, type Static, type TNull, type TSchema } from 'typebox'
 import type { Application } from './application/index.ts'
 import type { NanoContext } from './context.ts'
 import { Interface } from './iface.ts'
@@ -38,6 +39,15 @@ type Handle<U, D extends Record<string, Interface>, S, Cf> = NanoContext<D> & { 
   publish<N extends EventNames<U>>(name: N, data: EventData<U[N]>): Promise<void>
 }
 
+type Out<O extends TSchema> = Static<O> | Promise<Static<O>>
+/** `.action(name, input, output, fn)`; or `.action(name, output, fn)`, an action with no input (`Type.Null()`), `fn` given only the context. */
+type ActionOf<C extends string, U extends Record<string, any>, D extends Record<string, Interface>, S, Cf> = {
+  <N extends string, I extends TSchema, O extends TSchema>(name: N, input: I, output: O,
+    fn: (req: Static<I>, h: Handle<U, D, S, Cf>) => Out<O>): Nano<C, U & { [K in N]: ActionOp<I, O> }, D, S, Cf>
+  <N extends string, O extends TSchema>(name: N, output: O,
+    fn: (h: Handle<U, D, S, Cf>) => Out<O>): Nano<C, U & { [K in N]: ActionOp<TNull, O> }, D, S, Cf>
+}
+
 export type AnyNano = Nano<string, any, any, any, any>
 type Ops = Record<string, { op: any; fn: (input: any, h: any) => unknown }>
 
@@ -53,8 +63,7 @@ export type Nano<C extends string, U extends Record<string, any>, D extends Reco
   config<T extends TSchema>(schema: T, value: Static<T>): Nano<C, U, D, S, Static<T>>
   /** Dependencies by role: `ctx.deps.<role>`, a call edge to that chain's pod. */
   use<R extends Record<string, AnyNano>>(deps: R): Nano<C, U, D & { [K in keyof R & string]: R[K]['interface'] }, S, Cf>
-  action<N extends string, I extends TSchema, O extends TSchema>(name: N, input: I, output: O,
-    fn: (req: Static<I>, h: Handle<U, D, S, Cf>) => Static<O> | Promise<Static<O>>): Nano<C, U & { [K in N]: ActionOp<I, O> }, D, S, Cf>
+  action: ActionOf<C, U, D, S, Cf>
   emit<N extends string, T extends TSchema>(name: N, data: T,
     gen?: (h: Handle<U, D, S, Cf>) => AsyncIterable<Static<T>>): Nano<C, U & { [K in N]: EventOp<T> }, D, S, Cf>
   /** One runtime, a lazy pod per chain reached through `.use` (shared ones once), a call edge per `.use`. */
@@ -92,7 +101,10 @@ function chain(spec: Spec): Inner {
     state: i => chain({ ...spec, init: i }),
     config: (schema, value) => chain({ ...spec, cfg: { schema, value } }),
     use: deps => chain({ ...spec, uses: [...uses, ...Object.entries(deps) as [string, Inner][]] }),
-    action: (name, input, output, fn) => chain({ ...spec, ops: { ...ops, [name]: { op: Op.action(input, output), fn } } }),
+    action: (name: string, ...a: any[]) => {   // three arguments: no input
+      const [input, output, fn] = a.length === 2 ? [Type.Null(), a[0], (_: unknown, h: unknown) => a[1](h)] : a
+      return chain({ ...spec, ops: { ...ops, [name]: { op: Op.action(input, output), fn } } })
+    },
     emit: (name, data, gen) => chain({ ...spec, ops: { ...ops, [name]: { op: Op.event(data), fn: (_: unknown, h: unknown) => (gen ?? none)(h as never) } } }),
     deploy: () => deploy(self),
   } as Inner

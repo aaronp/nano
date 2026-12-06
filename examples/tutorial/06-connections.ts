@@ -16,11 +16,11 @@ const calculator = Nano.create('acme.calc.Calculator')
 const history = Nano.create('acme.calc.History')
   .state(() => [] as Static<typeof Calculated>[])
   .action('save', Calculated, Type.Null(), (c, { state }) => { state.push(c); return null })
-  .action('load', Type.Null(), Type.Array(Calculated), (_, { state }) => state)
+  .action('load', Type.Array(Calculated), ({ state }) => state)
 const log = Nano.create('acme.calc.Log')
   .state(() => [] as string[])
   .action('write', Type.String(), Type.Null(), (line, { state }) => { state.push(line); return null })
-  .action('read', Type.Null(), Type.Array(Type.String()), (_, { state }) => state)
+  .action('read', Type.Array(Type.String()), ({ state }) => state)
 
 // #region app
 export const theApp = Nano.app('acme.calc')

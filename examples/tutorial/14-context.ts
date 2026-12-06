@@ -10,7 +10,7 @@ const Calculator = ns.interface('Calculator', { calculate: Op.action(Sum, Calcul
 const history = Nano.create('acme.calc.History')
   .state(() => [] as Static<typeof Calculated>[])
   .action('save', Calculated, Type.Null(), (c, { state }) => { state.push(c); return null })
-  .action('load', Type.Null(), Type.Array(Calculated), (_, { state }) => state)
+  .action('load', Type.Array(Calculated), ({ state }) => state)
 const History = history.interface
 
 const compute = ({ a, op, b }: Static<typeof Sum>) => {

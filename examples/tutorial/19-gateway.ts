@@ -18,13 +18,13 @@ const calculatorChain = Nano.create('acme.calc.Calculator')
 const historyChain = Nano.create('acme.calc.History')
   .state(() => [] as Static<typeof Calculated>[])
   .action('save', Calculated, Type.Null(), (c, { state }) => { state.push(c); return null })
-  .action('load', Type.Null(), Type.Array(Calculated), (_, { state }) => state)
+  .action('load', Type.Array(Calculated), ({ state }) => state)
 const calculator = calculatorChain.implementation, Calculator = calculatorChain.interface
 const history = historyChain.implementation, History = historyChain.interface
 // #region report
 const reportChain = Nano.create('acme.calc.Report')
   .use({ history: historyChain })
-  .action('summary', Type.Null(), Type.String(), async (_, { deps }) => {
+  .action('summary', Type.String(), async ({ deps }) => {
     const all = await deps.history.load()
     return `${all.length} calculations, total ${all.reduce((t, c) => t + c.result, 0)}`
   })

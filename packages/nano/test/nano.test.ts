@@ -11,7 +11,7 @@ const _fits: ExistingAddRequest = {} as Static<typeof AddRequest>
 const history = Nano.create('acme.calc.History')
   .state(() => ({ saved: [] as number[] }))
   .action('save', Type.Number(), Type.Null(), (n, { state }) => { state.saved.push(n); return null })
-  .action('load', Type.Null(), Type.Array(Type.Number()), (_, { state }) => state.saved)
+  .action('load', Type.Array(Type.Number()), ({ state }) => state.saved)
 
 const calculator = Nano.create('acme.calc.Calculator')
   .use({ history })
@@ -20,7 +20,7 @@ const calculator = Nano.create('acme.calc.Calculator')
     await deps.history.save(sum)
     return { sum }
   })
-  .action('total', Type.Null(), Type.Number(), async (_, { deps }) => (await deps.history.load()).reduce((a, b) => a + b, 0))
+  .action('total', Type.Number(), async ({ deps }) => (await deps.history.load()).reduce((a, b) => a + b, 0))
   .emit('tick', Type.Number(), async function* () { yield 1; yield 2 })
 
 test('one chain deploys; .use is a dependency reached through ctx.deps', async () => {
@@ -36,7 +36,7 @@ test('one chain deploys; .use is a dependency reached through ctx.deps', async (
 
 test('a dependency used twice is one pod (diamond)', async () => {
   const audit = Nano.create('acme.audit.Audit').use({ history })
-    .action('count', Type.Null(), Type.Number(), async (_, { deps }) => (await deps.history.load()).length)
+    .action('count', Type.Number(), async ({ deps }) => (await deps.history.load()).length)
   const front = Nano.create('acme.calc.Front').use({ calculator }).use({ audit })
     .action('run', AddRequest, Type.Number(), async (req, { deps }) => { await deps.calculator.add(req); return deps.audit.count() })
   const app = await front.deploy()
@@ -48,7 +48,7 @@ test('a dependency used twice is one pod (diamond)', async () => {
 
 test('.emit is an event the host can hear', async () => {
   const ticker = Nano.create('acme.clock.Ticker').emit('tick', Type.Number(), async function* () { yield 1; yield 2 })
-    .action('ping', Type.Null(), Type.Null(), () => null)
+    .action('ping', Type.Null(), () => null)
   const app = await ticker.deploy()
   const heard = app.tick()
   await app.ping()   // builds the lazy pod, starting its source
@@ -82,7 +82,7 @@ test('an .emit source can publish another event by name', async () => {
   const pair = Nano.create('acme.calc.Pair')
     .emit('a', Type.Number())
     .emit('b', Type.Number(), async function* ({ publish }) { await publish('a', 1) })
-    .action('ping', Type.Null(), Type.Null(), () => null)
+    .action('ping', Type.Null(), () => null)
   const app = await pair.deploy()
   const heard = app.a()
   await app.ping()
@@ -102,9 +102,9 @@ test('.config reaches handlers and .deploy() places the pod with its value', asy
 
 test('a used chain is placed with its own config', async () => {
   const store = Nano.create('acme.calc.Store').config(Type.Object({ n: Type.Number() }), { n: 1 })
-    .action('n', Type.Null(), Type.Number(), (_, { config }) => config.n)
+    .action('n', Type.Number(), ({ config }) => config.n)
   const root = Nano.create('acme.calc.Root').use({ store })
-    .action('get', Type.Null(), Type.Number(), (_, { deps, config }) => { const none: undefined = config; return deps.store.n() })
+    .action('get', Type.Number(), ({ deps, config }) => { const none: undefined = config; return deps.store.n() })
   const app = await root.deploy()
   expect(await app.get()).toBe(1)
   expect(app.app.deployment().pods.store!.config).toEqual({ n: 1 })
@@ -114,7 +114,7 @@ test('a used chain is placed with its own config', async () => {
 
 test('a config that does not fit its schema is refused at .deploy()', async () => {
   const bad = Nano.create('acme.calc.Bad').config(Type.Object({ n: Type.Number() }), { n: 'x' } as never)
-    .action('ping', Type.Null(), Type.Null(), () => null)
+    .action('ping', Type.Null(), () => null)
   await expect(bad.deploy()).rejects.toThrow(/config does not fit/)
 })
 
@@ -128,7 +128,7 @@ test('.use keys name roles; one chain reached twice is one pod', async () => {
 })
 
 test('two different chains under one name are refused', async () => {
-  const other = Nano.create('acme.other.History').action('load', Type.Null(), Type.Array(Type.Number()), () => [])
+  const other = Nano.create('acme.other.History').action('load', Type.Array(Type.Number()), () => [])
   await expect(Nano.create('acme.calc.X').use({ history }).use({ history: other }).deploy()).rejects.toThrow(/two chains named history/)
 })
 
@@ -138,4 +138,13 @@ test('handles name a chain and an op', () => {
   expect(calculator.actions.add.chain).toBe(calculator)
   // @ts-expect-error: tick is an event
   calculator.actions.tick
+})
+
+test('.action(name, output, fn) is an action with no input: a Null input, and fn gets only the context', async () => {
+  const counter = Nano.create('acme.count.Counter').state(() => ({ n: 0 }))
+    .action('bump', Type.Number(), ({ state }) => ++state.n)
+  expect(counter.interface.ops.bump.input?.schema).toEqual(Type.Null())
+  const app = await counter.deploy()
+  expect(await app.bump()).toBe(1)
+  expect(await app.bump()).toBe(2)
 })
