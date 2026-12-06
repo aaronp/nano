@@ -19,4 +19,4 @@ Dividing by zero is an error, thrown like any other:
 1 / 0: cannot divide by zero
 ```
 
-Nothing here is nano yet. Next, the calculator gets a [contract](/learn/02-contract).
+Nothing here is nano yet. Next, the calculator becomes [a chain](/learn/02-chain).

@@ -28,7 +28,6 @@ async function all() {
   // the Typing example (File › Examples) is nano.ui only: its nano.json is all of it
   mkdirSync(join(pub, 'examples/typing'), { recursive: true }); copyFileSync(join(repo, 'examples/typing/nano.json'), join(pub, 'examples/typing/nano.json'))
   await build([join(repo, 'templates/nano-template/src/index.ts')], join(pub, 'examples/template'))
-  copyFileSync(join(repo, 'templates/nano-template/nano.json'), join(pub, 'examples/template/nano.json'))
   if (Bun.spawnSync(['bun', 'scripts/build.ts'], { cwd: join(repo, 'examples'), stdout: 'inherit', stderr: 'inherit' }).exitCode) throw new Error('examples build failed')
   for (const name of readdirSync(join(repo, 'examples/dist'))) cpSync(join(repo, 'examples/dist', name), join(pub, 'examples', name), { recursive: true })
   if (Bun.spawnSync(['bun', 'scripts/build.ts'], { cwd: join(repo, 'packages/host-react'), stdout: 'inherit', stderr: 'inherit' }).exitCode) throw new Error('host-react build failed')   // the second host, at /react/

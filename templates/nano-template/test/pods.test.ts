@@ -6,23 +6,15 @@ import { pathToFileURL } from 'node:url'
 import { port, success } from '@pritzlaff/nano-core'
 import { calculator } from '../src/calculator.ts'
 import { history } from '../src/history.ts'
+import { app, nanoJson } from '../src/app.ts'
 import { must, open } from './app.ts'
 
 describe('the template, headless', () => {
-  test('nano.json is what the chains make', async () => {
-    const f = await Bun.file(new URL('../nano.json', import.meta.url)).json()
-    expect(f.pods.calculator.implementation).toBe(String(calculator.implementation.coord))
-    expect(f.pods.history.implementation).toBe(String(history.implementation.coord))
-    const pipe = f.runtimes.main.subscriptions[0]
-    expect(pipe.source).toBe(port(calculator.interface, calculator.interface.ops.calculated))
-    expect(pipe.target).toBe(port(history.interface, history.interface.ops.save))
-  })
-
   test('a nano.json saved by nano-app (a host document) opens the same', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'nano-template-saved-'))
     try {
       const file = join(dir, 'nano.json')
-      await Bun.write(file, JSON.stringify({ app: await Bun.file(new URL('../nano.json', import.meta.url)).json(), outline: { title: 'x' }, host: {} }))
+      await Bun.write(file, JSON.stringify({ app: nanoJson(), outline: { title: 'x' }, host: {} }))
       const { app } = await open(pathToFileURL(file))
       expect(await app.call('main', 'calculator').calculate({ a: 2, op: '+', b: 3 })).toMatchObject({ ok: true, value: { result: 5 } })
     } finally { rmSync(dir, { recursive: true, force: true }) }
@@ -49,6 +41,25 @@ describe('the template, headless', () => {
     const main = app.runtime('main')
     expect(await main.get(calculator.interface).evaluate({ a: 2, op: '*', b: 3 })).toEqual({ a: 2, op: '*', b: 3, result: 6 })
     expect(await main.get(history.interface).load()).toEqual([])
+  })
+
+  test('results are rounded to the pod\'s precision (6, in nano.json), and the pipe still saves them', async () => {
+    expect(app.deployment.pods.calculator!.config).toEqual({ precision: 6 })
+    const main = (await open()).app.runtime('main')
+    expect((await main.get(calculator.interface).calculate({ a: 1, op: '/', b: 3 })).result).toBe(0.333333)
+    expect(await main.get(history.interface).load()).toEqual([{ a: 1, op: '/', b: 3, result: 0.333333 }])
+  })
+
+  test('a deployment that gives the calculator no config (saved before it had one) still loads, at 6 places', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'nano-template-noconfig-'))
+    try {
+      const f = nanoJson()
+      delete f.pods.calculator!.config
+      const file = join(dir, 'nano.json')
+      await Bun.write(file, JSON.stringify(f))
+      const { app } = await open(pathToFileURL(file))
+      expect(must(await app.call('main', 'calculator').calculate({ a: 2, op: '/', b: 3 }))).toMatchObject({ result: 0.666667 })
+    } finally { rmSync(dir, { recursive: true, force: true }) }
   })
 
   test('each op', async () => {
