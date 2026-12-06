@@ -11,4 +11,4 @@ export const app = Nano.app('acme.template')
 // #endregion app
 
 /** The app's nano.json: its deployment, with its module (`acme.template`) at `module`. */
-export const nanoJson = (module = './index.js') => ({ ...app.deployment, modules: { 'acme.template': module } })
+export const nanoJson = (module = './index.js') => ({ ...structuredClone(app.deployment), modules: { 'acme.template': module } })
