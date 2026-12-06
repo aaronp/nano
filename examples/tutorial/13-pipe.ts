@@ -17,7 +17,7 @@ const calculator = Nano.create('acme.calc.Calculator')
 const history = Nano.create('acme.calc.History')
   .state(() => [] as Static<typeof Calculated>[])
   .action('save', Calculated, Type.Null(), (c, { state }) => { state.push(c); return null })
-  .action('load', Type.Null(), Type.Array(Calculated), (_, { state }) => state)
+  .action('load', Type.Array(Calculated), ({ state }) => state)
 // #endregion chains
 
 const must = <T>(r: NanoResult<T>): T => { if (!r.ok) throw new Error(r.fail.reason); return r.value }

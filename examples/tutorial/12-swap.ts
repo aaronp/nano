@@ -11,7 +11,7 @@ const text = (c: Static<typeof Calculated>) => `${c.a} ${c.op} ${c.b} = ${c.resu
 const history = Nano.create('acme.calc.History')
   .state(() => [] as Static<typeof Calculated>[])
   .action('save', Calculated, Type.Null(), (c, { state }) => { state.push(c); return null })
-  .action('load', Type.Null(), Type.Array(Calculated), (_, { state }) => state)
+  .action('load', Type.Array(Calculated), ({ state }) => state)
 
 const calculator = Nano.create('acme.calc.Calculator')
   .use({ history })                                     // a role: some pod providing History, named by a call edge

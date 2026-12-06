@@ -16,7 +16,7 @@ export const history = Nano.create('acme.template.History')
     if (state.ls) state.ls.setItem(KEY, JSON.stringify(all)); else state.memory = all
     return null
   })
-  .action('load', Type.Null(), Type.Array(Calculated), (_, { state }) => load(state))
+  .action('load', Type.Array(Calculated), ({ state }) => load(state))
 // #endregion history
 
 function load(s: { ls?: Storage; memory: Static<typeof Calculated>[] }) {

@@ -10,7 +10,7 @@ const invalid = (reason: string) => Object.assign(new Error(reason), { fail: { t
 const historyChain = Nano.create('acme.calc.History')
   .state(() => [] as Static<typeof Calculated>[])
   .action('save', Calculated, Type.Null(), (c, { state }) => { state.push(c); return null })
-  .action('load', Type.Null(), Type.Array(Calculated), (_, { state }) => state)
+  .action('load', Type.Array(Calculated), ({ state }) => state)
 const calculatorChain = Nano.create('acme.calc.Calculator')
   .use({ history: historyChain })
   .action('calculate', Sum, Calculated, async ({ a, op, b }, { deps }) => {

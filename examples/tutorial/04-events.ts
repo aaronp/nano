@@ -19,7 +19,7 @@ export const calculator = Nano.create('acme.calc.Calculator')
 // #region source
 export const clock = Nano.create('acme.clock.Clock')
   .emit('tick', Type.Number(), async function* () { for (let n = 1; n <= 3; n++) yield n })   // started when the pod is built
-  .action('start', Type.Null(), Type.Null(), () => null)
+  .action('start', Type.Null(), () => null)
 // #endregion source
 
 export async function main(log: (line: string) => void) {

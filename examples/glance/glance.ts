@@ -31,7 +31,7 @@ const _out: AddResponse = {} as Static<typeof AddResponse>
 export const history = Nano.create('acme.calc.History')
   .state(() => ({ saved: [] as number[] }))   // made once per instance: a restart starts empty
   .action('save', Type.Number(), Type.Null(), (n, { state }) => { state.saved.push(n); return null })
-  .action('load', Type.Null(), Type.Array(Type.Number()), (_, { state }) => state.saved)
+  .action('load', Type.Array(Type.Number()), ({ state }) => state.saved)
 // #endregion state
 
 // #region use
@@ -41,13 +41,13 @@ export const calculator = Nano.create('acme.calc.Calculator')
     await deps.history.save(x + y)             // a message to the history pod, typed by its interface
     return { sum: x + y }
   })
-  .action('total', Type.Null(), Type.Number(), async (_, { deps }) => (await deps.history.load()).reduce((a, b) => a + b, 0))
+  .action('total', Type.Number(), async ({ deps }) => (await deps.history.load()).reduce((a, b) => a + b, 0))
 // #endregion use
 
 // #region nest
 const audit = Nano.create('acme.audit.Audit')
   .use({ history })
-  .action('count', Type.Null(), Type.Number(), async (_, { deps }) => (await deps.history.load()).length)
+  .action('count', Type.Number(), async ({ deps }) => (await deps.history.load()).length)
 
 export const desk = Nano.create('acme.calc.Desk')
   .use({ calculator })
@@ -61,7 +61,7 @@ export const desk = Nano.create('acme.calc.Desk')
 // #region emit
 export const clock = Nano.create('acme.clock.Clock')
   .emit('tick', Type.Number(), async function* () { for (let n = 1; n <= 3; n++) yield n })
-  .action('start', Type.Null(), Type.Null(), () => null)
+  .action('start', Type.Null(), () => null)
 // #endregion emit
 
 // #region connect
@@ -71,7 +71,7 @@ const adder = Nano.create('acme.calc.Adder')
 const ledger = Nano.create('acme.calc.Ledger')
   .state(() => [] as string[])
   .action('write', Type.String(), Type.Null(), (line, { state }) => { state.push(line); return null })
-  .action('read', Type.Null(), Type.Array(Type.String()), (_, { state }) => state)
+  .action('read', Type.Array(Type.String()), ({ state }) => state)
 
 export const books = Nano.app('acme.calc')
   .use({ adder, ledger })                                         // two pods, neither knowing the other

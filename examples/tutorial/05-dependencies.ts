@@ -11,7 +11,7 @@ const Precision = Type.Object({ precision: Type.Integer({ minimum: 0 }) })
 export const history = Nano.create('acme.calc.History')
   .state(() => ({ saved: [] as Static<typeof Calculated>[] }))   // made once per instance: a restart starts empty
   .action('save', Calculated, Type.Null(), (c, { state }) => { state.saved.push(c); return null })
-  .action('load', Type.Null(), Type.Array(Calculated), (_, { state }) => state.saved)
+  .action('load', Type.Array(Calculated), ({ state }) => state.saved)
 // #endregion history
 
 // #region use
@@ -24,7 +24,7 @@ export const calculator = Nano.create('acme.calc.Calculator')
     await deps.history.save(done)                     // a message to the history pod
     return done
   })
-  .action('history', Type.Null(), Type.Array(Calculated), (_, { deps }) => deps.history.load())
+  .action('history', Type.Array(Calculated), ({ deps }) => deps.history.load())
 // #endregion use
 
 const show = (c: Static<typeof Calculated>) => `${c.a} ${c.op} ${c.b} = ${c.result}`
