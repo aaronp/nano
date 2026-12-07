@@ -61,6 +61,7 @@ bump-patch bump-minor bump-major:
 	@v=$$(node -p "const [a,b,c]=require('./packages/nano/package.json').version.split('-')[0].split('.').map(Number); \
 	  ({patch:[a,b,c+1],minor:[a,b+1,0],major:[a+1,0,0]})['$(@:bump-%=%)'].join('.')") && \
 	  bun scripts/version.ts $$v && bun install --silent && \
+	  perl -pi -e 's|("\@pritzlaff/nano-[a-z]+": "\^)[^"]+|$${1}'"$${v%.*}"'.0|' templates/nano-template/package.json && \
 	  git commit -q -am "release $$v" && git tag "v$$v" && echo "v$$v committed and tagged; push with: git push --follow-tags"
 
 # Publish the built packages to npm from this machine (after `npm login`; with 2FA, npm asks for a code, or pass
