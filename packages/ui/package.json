@@ -1,6 +1,6 @@
 {
   "name": "@pritzlaff/nano-ui",
-  "version": "0.5.3",
+  "version": "0.5.4",
   "type": "module",
   "description": "The nano.ui provider: input, debounce, map and log pods, and the HostUI interface.",
   "exports": { ".": "./src/index.ts" },
