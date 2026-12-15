@@ -58,10 +58,10 @@ async function mount() {
   return { host: r.value, el }
 }
 
-test('given a fresh host, then the built-ins input, debounce, map, log, the clocks and the randoms are listed and main holds only ui, deploy and outline', async () => {
+test('given a fresh host, then the built-ins input, debounce, map, log, the clocks, the randoms and the key/value stores are listed and main holds only ui, deploy and outline', async () => {
   const { host, el } = await mount()
   const builtins = [...el.querySelectorAll<HTMLTemplateElement>(':scope > template[data-implementation]')]
-  expect(builtins.map(t => t.dataset['title']).sort()).toEqual(['clock', 'debounce', 'input', 'log', 'map', 'random', 'seeded-random', 'sim-clock'])
+  expect(builtins.map(t => t.dataset['title']).sort()).toEqual(['clock', 'debounce', 'input', 'kv-indexeddb', 'kv-memory', 'log', 'map', 'random', 'seeded-random', 'sim-clock'])
   expect(host.app.deployment().runtimes).toEqual({ main: { pods: ['ui', 'deploy', 'outline'], subscriptions: [] } })
   el.addWidget('nano-ui-map')
   await tick(10)
