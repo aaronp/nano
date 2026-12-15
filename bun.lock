@@ -29,7 +29,7 @@
     },
     "packages/elements": {
       "name": "@pritzlaff/nano-elements",
-      "version": "0.5.0",
+      "version": "0.5.4",
       "dependencies": {
         "lit": "^3.0.0",
         "typebox": "^1.4.0",
@@ -68,7 +68,7 @@
     },
     "packages/nano": {
       "name": "@pritzlaff/nano-core",
-      "version": "0.5.0",
+      "version": "0.5.4",
       "dependencies": {
         "@noble/hashes": "^1.8.0",
         "json-canonicalize": "^1.0.6",
@@ -77,7 +77,7 @@
     },
     "packages/nano-app": {
       "name": "@pritzlaff/nano-app",
-      "version": "0.5.0",
+      "version": "0.5.4",
       "bin": {
         "nano-app": "bin/nano-app.ts",
       },
@@ -92,7 +92,7 @@
     },
     "packages/ui": {
       "name": "@pritzlaff/nano-ui",
-      "version": "0.5.0",
+      "version": "0.5.4",
       "dependencies": {
         "@pritzlaff/nano-core": "workspace:*",
         "@pritzlaff/nano-elements": "workspace:*",
@@ -101,6 +101,7 @@
       },
       "devDependencies": {
         "@happy-dom/global-registrator": "^21.0.4",
+        "fake-indexeddb": "^6.2.9",
       },
     },
     "packages/ui-workspace": {
@@ -219,6 +220,8 @@
     "csstype": ["csstype@3.2.4", "", {}, "sha512-PoKaoPzQapnEoqUSnHx1u6W6ku8CVEgKsnpmmzU3m1nwkidpPBQ8V/Zq2+bWNrsOKoKLwTGdbx6xF7BXP1zLVQ=="],
 
     "entities": ["entities@7.0.1", "", {}, "sha512-TWrgLOFUQTH994YUyl1yT4uyavY5nNB5muff+RtWaqNVCAK408b5ZnnbNAUEWLTCpum9w6arT70i1XdQ4UeOPA=="],
+
+    "fake-indexeddb": ["fake-indexeddb@6.2.9", "", {}, "sha512-riYRHgdGy2MzV5yqahreP5RmPUFNSQqQvJo1NfJri+p3OjBE9x1wF4xx1Ibvr47AZEjHOsBUVSLl5ihaGkmEWg=="],
 
     "golden-layout": ["golden-layout@2.6.0", "", {}, "sha512-sIVQCiRWOymHbVD1Aw/T9/ijbPYAVGBlgGYd1N9MRKfcyBNSpjr87Vg9nSHm+RCT8ELrvK8IJYJV0QRJuVUkCQ=="],
 

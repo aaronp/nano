@@ -3,12 +3,17 @@
   "version": "0.5.4",
   "type": "module",
   "description": "The nano.ui provider: input, debounce, map and log pods, and the HostUI interface.",
-  "exports": { ".": "./src/index.ts" },
+  "exports": {
+    ".": "./src/index.ts"
+  },
   "dependencies": {
     "@pritzlaff/nano-core": "workspace:*",
     "@pritzlaff/nano-elements": "workspace:*",
     "lit": "^3.0.0",
     "typebox": "^1.4.0"
   },
-  "devDependencies": { "@happy-dom/global-registrator": "^21.0.4" }
+  "devDependencies": {
+    "@happy-dom/global-registrator": "^21.0.4",
+    "fake-indexeddb": "^6.2.9"
+  }
 }
