@@ -3,8 +3,8 @@
  *
  *   port(Input, Input.ops.submit)   // pipe source: what was submitted
  */
-import { Type } from 'typebox'
-import { Coord, Schema, Op } from '@pritzlaff/nano-core'
+import { Type, type Static } from 'typebox'
+import { Coord, Schema, Op, type Interface } from '@pritzlaff/nano-core'
 
 const ns = Coord.namespace('nano.ui')
 
@@ -52,3 +52,20 @@ export const Clock = ns.interface('Clock', {
 export const ClockControl = ns.interface('ClockControl', { advance: Op.action(Num, Nothing), set: Op.action(Num, Nothing) })
 /** A float in [0, 1); pods scale it themselves. */
 export const Random = ns.interface('Random', { next: Op.action(Nothing, Num) })
+
+export type Json = null | boolean | number | string | Json[] | { [k: string]: Json }
+export const KvPath = Schema.define(Type.Array(Type.String()))
+export type KvPath = Static<typeof KvPath>
+/** Any value to nano's check; `Json` to TypeScript. */
+const KvValue = Schema.define(Type.Unsafe<Json>(Type.Unknown()))
+export const KvEntry = Schema.define(Type.Object({ key: KvPath, value: KvValue }))
+export type KvEntry = Static<typeof KvEntry>
+/** A key/value store: keys are paths, values are JSON. */
+export const KeyValueStore = ns.interface('KeyValueStore', {
+  /** `null` when the key is missing. */
+  get: Op.action(KvPath, KvValue),
+  put: Op.action(KvEntry, Type.Null()),
+  delete: Op.action(KvPath, Type.Null()),
+  /** Every entry under `prefix`, ordered by path. */
+  list: Op.action(Type.Object({ prefix: KvPath }), Type.Array(KvEntry)),
+})

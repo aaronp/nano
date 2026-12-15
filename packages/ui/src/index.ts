@@ -6,7 +6,8 @@
  */
 import { uiProvider } from './provider.ts'
 
-export { Any, Clock, ClockControl, Debounce, HostDeploy, HostUI, Input, Log, MapIface, Nothing, Random } from './interfaces.ts'
+export { Any, Clock, ClockControl, Debounce, HostDeploy, HostUI, Input, KeyValueStore, KvEntry, KvPath, Log, MapIface, Nothing, Random, type Json } from './interfaces.ts'
+export { inMemory, kvMemory, kvOrder } from './pods/kv-memory.ts'
 export { clock } from './pods/clock.ts'
 export { simClock } from './pods/sim-clock.ts'
 export { random, seededRandom } from './pods/random.ts'
