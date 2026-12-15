@@ -60,7 +60,7 @@
             ],
             "from": "listA",
             "outside": true,
-            "toInterface": "example.kv.KeyValueStore"
+            "toInterface": "nano.ui.KeyValueStore"
           },
           {
             "allow": [
@@ -69,7 +69,7 @@
             ],
             "from": "listB",
             "outside": true,
-            "toInterface": "example.kv.KeyValueStore"
+            "toInterface": "nano.ui.KeyValueStore"
           },
           {
             "allow": "*",
