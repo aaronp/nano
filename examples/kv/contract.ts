@@ -5,28 +5,18 @@
  *   const s: KeyValueStoreDef.KeyValueStore = app.runtime('example.todo.backend').get(KeyValueStoreDef.api)
  *   await s.put({ key: ['todos', '1'], value: { title: 'milk' } }); await s.list({ prefix: ['todos'] })
  */
-import { Type, type Static } from 'typebox'
-import { Coord, Interface, Op, Schema } from '@pritzlaff/nano-core'
+import { KeyValueStore, KvEntry, KvPath, type Json } from '@pritzlaff/nano-ui'
+import { Coord, type Interface } from '@pritzlaff/nano-core'
 
-export type Json = null | boolean | number | string | Json[] | { [k: string]: Json }
+export type { Json }
 
+/** nano.ui's contract; `ns` stays the namespace of this example's own implementations (`memory`, `backup`). */
 export namespace KeyValueStoreDef {
   export const ns = Coord.namespace('example.kv')
-
-  export const Path = Schema.define(Type.Array(Type.String()))
-  export type Path = Static<typeof Path>
-  /** Any value to nano's check; `Json` to TypeScript. */
-  export const Value = Schema.define(Type.Unsafe<Json>(Type.Unknown()))
-  export const Entry = Schema.define(Type.Object({ key: Path, value: Value }))
-  export type Entry = Static<typeof Entry>
-
-  export const api = ns.interface('KeyValueStore', {
-    /** `null` when the key is missing. */
-    get: Op.action(Path, Value),
-    put: Op.action(Entry, Type.Null()),
-    delete: Op.action(Path, Type.Null()),
-    /** Every entry under `prefix`, ordered by path. */
-    list: Op.action(Type.Object({ prefix: Path }), Type.Array(Entry)),
-  })
+  export const Path = KvPath
+  export type Path = KvPath
+  export const Entry = KvEntry
+  export type Entry = KvEntry
+  export const api = KeyValueStore
   export type KeyValueStore = Interface.Type<typeof api>
 }

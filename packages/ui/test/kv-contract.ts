@@ -89,4 +89,10 @@ export function kvContract(name: string, open: Open) {
     got.n = 3
     expect(await s.get(['a'])).toEqual({ n: 1 })
   })
+
+  test(`${name}: a sibling sharing a prefix's start is not listed`, async () => {
+    const s = await open()
+    for (const k of [['t'], ['t', 'x'], ['tt']]) await s.put(k, 1)
+    expect(await s.keys(['t'])).toEqual([['t'], ['t', 'x']])
+  })
 }

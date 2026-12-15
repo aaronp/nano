@@ -58,7 +58,7 @@ test('3. editing a running app: resolve the store, create todos over it, apply; 
   expect((await app.runtime('example.todo.frontend').get(TodoListDef.api).add('eggs')).title).toBe('eggs')
   expect(app.deployment().runtimes['example.todo.backend']!.subscriptions).toEqual([{ kind: 'call', from: 'todos', to: 'todoStore' }])
   const policy = app.deployment().runtimes['example.todo.backend']!.policy
-  expect(policy?.kind === 'rules' && policy.rules[0]).toEqual({ allow: ['call', 'subscribe'], from: 'todos', outside: true, toInterface: 'example.kv.KeyValueStore' })   // first: it wins
+  expect(policy?.kind === 'rules' && policy.rules[0]).toEqual({ allow: ['call', 'subscribe'], from: 'todos', outside: true, toInterface: 'nano.ui.KeyValueStore' })   // first: it wins
 })
 
 test('4. the rule is what lets it in: a pod given an edge to the store by hand, with no rule, is denied', async () => {

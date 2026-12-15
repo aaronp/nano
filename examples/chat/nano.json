@@ -68,7 +68,7 @@
             ],
             "from": "messaging",
             "outside": false,
-            "toInterface": "example.kv.KeyValueStore"
+            "toInterface": "nano.ui.KeyValueStore"
           },
           {
             "allow": "*",
