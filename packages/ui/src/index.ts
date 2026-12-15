@@ -1,5 +1,5 @@
 /**
- * The `nano.ui` provider: input, debounce, map and log pods, the real and simulated clocks, the real and seeded random, and the HostUI and HostDeploy interfaces a host implements.
+ * The `nano.ui` provider: input, debounce, map and log pods, the in-memory and IndexedDB key/value stores, the real and simulated clocks, the real and seeded random, and the HostUI and HostDeploy interfaces a host implements.
  *
  *   registry.add(uiProvider)   // then Pod.lazy(log), Pod.eager(debounce, { config: { quietMs: 200 } })
  *   defineViews()              // the default `views`, and nano-pod-view for any pod

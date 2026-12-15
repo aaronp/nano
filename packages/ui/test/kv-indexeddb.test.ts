@@ -39,3 +39,18 @@ test('with no indexedDB the build fails', async () => {
     expect(r.fail.reason).toContain('IndexedDB')
   } finally { globalThis.indexedDB = saved }
 })
+
+test('put fails when its transaction aborts after the request succeeds', async () => {
+  const s = await open()
+  const real = IDBObjectStore.prototype.put
+  IDBObjectStore.prototype.put = function (this: IDBObjectStore, ...a: Parameters<IDBObjectStore['put']>) {
+    const r = real.apply(this, a)
+    r.addEventListener('success', () => this.transaction.abort())
+    return r
+  }
+  try {
+    const r = await ((s.app.call('main', 'kv') as any).put({ key: ['q'], value: 1 }))
+    expect(r.ok).toBe(false)
+  } finally { IDBObjectStore.prototype.put = real }
+  expect(await s.get(['q'])).toBeNull()
+})

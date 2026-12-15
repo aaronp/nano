@@ -62,7 +62,7 @@ export const KvEntry = Schema.define(Type.Object({ key: KvPath, value: KvValue }
 export type KvEntry = Static<typeof KvEntry>
 /** A key/value store: keys are paths, values are JSON. */
 export const KeyValueStore = ns.interface('KeyValueStore', {
-  /** `null` when the key is missing. */
+  /** `null` when the key is missing (a stored `null` reads the same). */
   get: Op.action(KvPath, KvValue),
   put: Op.action(KvEntry, Type.Null()),
   delete: Op.action(KvPath, Type.Null()),
