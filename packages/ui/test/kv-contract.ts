@@ -122,6 +122,13 @@ export function kvContract(name: string, open: Open) {
     await s.del(['a'])
     expect((await s.put(['a'], 3, 0)).ok).toBe(true)
   })
+  test(`${name}: a delete keeps the version count: the next write continues it, and a stale writer conflicts at 0`, async () => {
+    const s = await open()
+    await s.put(['a'], 1); await s.put(['a'], 2); await s.del(['a'])
+    expect(await s.get(['a'])).toBeNull()
+    expect(await s.put(['a'], 3, 2)).toEqual({ ok: false, reason: 'conflict', version: 0 })
+    expect(await s.put(['a'], 3, 0)).toEqual({ ok: true, version: 3 })
+  })
   test(`${name}: expected n on a missing key is a conflict at version 0`, async () => {
     const s = await open()
     expect(await s.put(['nope'], 1, 4)).toEqual({ ok: false, reason: 'conflict', version: 0 })

@@ -15,24 +15,25 @@ import { order } from './memory.ts'
 
 type Entry = KvRecord   // key, value and version, as `list` gives them
 /** `spec`: the pod's implementation and config as last deployed (JSON), to tell a change. */
-type Folded = { entries: Entry[]; spec?: string }
+type Folded = { entries: Entry[]; last: Record<string, number>; spec?: string }   // `last`: each key's last version by JSON of the path, kept past a delete
 
 const { api } = KeyValueStoreDef
 const PUT = port(api, api.ops.put), DELETE = port(api, api.ops.delete)
 const same = (a: KeyValueStoreDef.Path) => (e: Entry) => JSON.stringify(e.key) === JSON.stringify(a)
 const without = (es: Entry[], key: KeyValueStoreDef.Path) => es.filter(e => !same(key)(e))
-const set = (es: Entry[], e: Omit<Entry, 'version'>) => [...without(es, e.key), { ...e, version: (es.find(same(e.key))?.version ?? 0) + 1 }].sort((a, b) => order(a.key, b.key))
+const set = (es: Entry[], e: Omit<Entry, 'version'>, version: number) => [...without(es, e.key), { ...e, version }].sort((a, b) => order(a.key, b.key))
 
 /** The reducer for `foldAt` over the KV store pod `pod`; `entries` are in `list` order. */
 export function kvStep(pod: string) {
   return {
-    initial: { entries: [] } as Folded,
+    initial: { entries: [], last: {} } as Folded,
     step(s: Folded, m: Message): Folded {
       if (m.sent.to !== pod || m.outcome?.type !== 'delivered' || !m.outcome.ok || m.sent.input === undefined) return s
       if (m.sent.port === PUT) {
         if (JSON.parse(m.outcome.result)?.ok === false) return s   // a conflict wrote nothing
         const { key, value } = JSON.parse(m.sent.input)   // an `expected` is not stored; the version counts the puts
-        return { ...s, entries: set(s.entries, { key, value }) }
+        const id = JSON.stringify(key), version = (s.last[id] ?? 0) + 1
+        return { ...s, entries: set(s.entries, { key, value }, version), last: { ...s.last, [id]: version } }
       }
       if (m.sent.port === DELETE) return { ...s, entries: without(s.entries, JSON.parse(m.sent.input)) }
       return s
@@ -40,7 +41,8 @@ export function kvStep(pod: string) {
     deployment(s: Folded, d: AppDeployment): Folded {
       const p = d.pods[pod], spec = p && JSON.stringify([p.implementation, p.config])
       if (spec === s.spec) return s
-      return { spec, entries: ((p?.config as { entries?: Entry[] } | undefined)?.entries ?? []).reduce(set, [] as Entry[]) }
+      const entries = ((p?.config as { entries?: Entry[] } | undefined)?.entries ?? []).reduce((es, e) => set(es, e, 1), [] as Entry[])   // a repeated key: the later wins, version 1
+      return { spec, entries, last: Object.fromEntries(entries.map(e => [JSON.stringify(e.key), 1])) }
     },
   }
 }

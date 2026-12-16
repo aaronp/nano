@@ -65,15 +65,15 @@ export const KvPut = Schema.define(Type.Object({ key: KvPath, value: KvValue, ex
 export type KvPut = Static<typeof KvPut>
 /** The new version, or a conflict giving the key's current version (0 when missing). */
 export const KvPutResult = Schema.define(Type.Union([
-  Type.Object({ ok: Type.Literal(true), version: Type.Integer({ minimum: 0 }) }),
+  Type.Object({ ok: Type.Literal(true), version: Type.Integer({ minimum: 1 }) }),
   Type.Object({ ok: Type.Literal(false), reason: Type.Literal('conflict'), version: Type.Integer({ minimum: 0 }) }),
 ]), 'KvPutResult')
 export type KvPutResult = Static<typeof KvPutResult>
 /** A stored value and its version: 1 on the first put, plus 1 on each put after. */
-export const KvRead = Schema.define(Type.Object({ value: KvValue, version: Type.Integer({ minimum: 0 }) }), 'KvRead')
+export const KvRead = Schema.define(Type.Object({ value: KvValue, version: Type.Integer({ minimum: 1 }) }), 'KvRead')
 export type KvRead = Static<typeof KvRead>
 /** A `KvRead` with its key. */
-export const KvRecord = Schema.define(Type.Object({ key: KvPath, value: KvValue, version: Type.Integer({ minimum: 0 }) }), 'KvRecord')
+export const KvRecord = Schema.define(Type.Object({ key: KvPath, value: KvValue, version: Type.Integer({ minimum: 1 }) }), 'KvRecord')
 export type KvRecord = Static<typeof KvRecord>
 /** A key/value store: keys are paths, values are JSON, each with a version. */
 export const KeyValueStore = ns.interface('KeyValueStore', {

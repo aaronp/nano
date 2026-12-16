@@ -29,26 +29,26 @@ export const kvIndexedDb = KeyValueStore.impl(ns.implementationId('kv-indexeddb'
     db.onversionchange = () => db.close()
     ctx.addOnCloseListener(() => db.close())
     const tx = (mode: IDBTransactionMode) => db.transaction([STORE, VERSIONS], mode)
-    /** The version of a key from its two requests: no record = 1 if the entry exists, else 0. */
+    /** The last version of a key (kept past a delete): no record = 1 if the entry exists (0.6.0), else 0. */
     const ver = (v: unknown, exists: boolean) => (v as number | undefined) ?? (exists ? 1 : 0)
     return {
       async get(key) {
         const t = tx('readonly')
-        const [value, v, k] = await Promise.all([done(t.objectStore(STORE).get(key)), done(t.objectStore(VERSIONS).get(key)), done(t.objectStore(STORE).getKey(key))])
-        return k === undefined ? null : { value, version: ver(v, true) }
+        const [value, v] = await Promise.all([done(t.objectStore(STORE).get(key)), done(t.objectStore(VERSIONS).get(key))])
+        return value === undefined ? null : { value, version: ver(v, true) }   // stored values are JSON, never undefined
       },
       async put({ key, value, expected }) {
         const t = tx('readwrite'); const c = commit(t)
         const es = t.objectStore(STORE), vs = t.objectStore(VERSIONS)
         // both reads, then the write, run in the transaction's active window; a failed read aborts it, so the commit rejection must be handled
         const [v, k] = await Promise.all([done(vs.get(key)), done(es.getKey(key))]).catch(e => { c.catch(() => {}); throw e })
-        const current = ver(v, k !== undefined)
+        const last = ver(v, k !== undefined), current = k === undefined ? 0 : last   // a deleted key is missing (0) but counts on from its last version
         if (expected !== undefined && expected !== current) { t.abort(); await c.catch(() => {}); return { ok: false, reason: 'conflict', version: current } }
-        es.put(value, key); vs.put(current + 1, key)
+        es.put(value, key); vs.put(last + 1, key)
         await c
-        return { ok: true, version: current + 1 }
+        return { ok: true, version: last + 1 }
       },
-      async delete(key) { const t = tx('readwrite'); const c = commit(t); t.objectStore(STORE).delete(key); t.objectStore(VERSIONS).delete(key); await c },
+      async delete(key) { const t = tx('readwrite'); const c = commit(t); t.objectStore(STORE).delete(key); await c },   // the versions record stays, as the counter
       async list({ prefix }) {
         // an array sorts after every string, so [...prefix, []] closes the range over keys starting with prefix
         const range = prefix.length ? IDBKeyRange.bound(prefix, [...prefix, []]) : undefined
