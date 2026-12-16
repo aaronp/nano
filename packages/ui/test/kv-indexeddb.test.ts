@@ -62,13 +62,13 @@ test('a record written by 0.6.0 (no version) reads as version 1, and put with ex
   await new Promise(ok => { req.onsuccess = ok }); req.result.close()
   const s = await open({ database: name })
   expect(await s.get(['doc'])).toEqual({ value: 'v0', version: 1 })
-  expect(await s.put(['doc'], 'v1', 1)).toEqual({ ok: true, version: 2 } as any)
+  expect(await s.put(['doc'], 'v1', 1)).toEqual({ ok: true, version: 2 })
 })
 
 test('two concurrent puts expecting the same version: one writes, one conflicts', async () => {
   const s = await open()
   await s.put(['a'], 0)
-  const rs = (await Promise.all([s.put(['a'], 'x', 1), s.put(['a'], 'y', 1)])) as { ok: boolean }[]
+  const rs = (await Promise.all([s.put(['a'], 'x', 1), s.put(['a'], 'y', 1)]))
   expect(rs.filter(r => r.ok)).toHaveLength(1)
-  expect(rs.find(r => !r.ok)).toEqual({ ok: false, reason: 'conflict', version: 2 } as any)
+  expect(rs.find(r => !r.ok)).toEqual({ ok: false, reason: 'conflict', version: 2 })
 })

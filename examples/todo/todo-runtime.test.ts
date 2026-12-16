@@ -45,7 +45,7 @@ test('2. the runtime: a host subscriber to the store\'s put in backend gets { in
   expect(() => app.runtime('example.todo.frontend').subscribe(KeyValueStoreDef.api.ops.put, call => { front.push(call) })).toThrow('not-found')
   const t = await app.runtime('example.todo.frontend').get(TodoListDef.api).add('milk')
   await Bun.sleep(0)
-  expect(back).toEqual([{ input: { key: ['todos', t.id], value: t }, output: null }])
+  expect(back).toEqual([{ input: { key: ['todos', t.id], value: t }, output: { ok: true, version: 1 } }])
   expect(front).toEqual([])
 })
 test('2. the runtime: after unsubscribing, a later put reaches only the subscriber still in place', async () => {

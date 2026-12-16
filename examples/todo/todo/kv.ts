@@ -24,8 +24,9 @@ export function todoList(store: KeyValueStoreDef.KeyValueStore, newId: () => str
     async list() { return (await store.list({ prefix: ['todos'] })).map(e => e.value as Todo) },
     async put(t) { await store.put({ key: at(t.id), value: t }); return t },
     async update(c) {
-      const t = await store.get(at(c.id)) as Todo | null
-      if (!t) return null
+      const r = await store.get(at(c.id))
+      if (!r) return null
+      const t = r.value as Todo
       const next = { ...t, ...(c.title !== undefined && { title: c.title }), ...(c.done !== undefined && { done: c.done }) }
       await store.put({ key: at(c.id), value: next })
       return next

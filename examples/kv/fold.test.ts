@@ -114,8 +114,8 @@ function history(): MessageStore {
 
 test('kvStep folds succeeded puts and deletes to its pod, and resets on an apply that changes its config', async () => {
   const store = history()
-  expect((await foldAt(store, 1, kvStep('kv'))).entries).toEqual([{ key: ['a'], value: 1 }])
-  expect((await foldAt(store, 8, kvStep('kv'))).entries).toEqual([{ key: ['a'], value: 1 }, { key: ['b'], value: 2 }])
-  expect((await foldAt(store, 10, kvStep('kv'))).entries).toEqual([{ key: ['a'], value: 5 }, { key: ['b'], value: 2 }])
-  expect((await foldAt(store, Infinity, kvStep('kv'))).entries).toEqual([{ key: ['z'], value: 0 }])
+  expect((await foldAt(store, 1, kvStep('kv'))).entries).toEqual([{ key: ['a'], value: 1, version: 1 }])
+  expect((await foldAt(store, 8, kvStep('kv'))).entries).toEqual([{ key: ['a'], value: 1, version: 1 }, { key: ['b'], value: 2, version: 1 }])
+  expect((await foldAt(store, 10, kvStep('kv'))).entries).toEqual([{ key: ['a'], value: 5, version: 2 }, { key: ['b'], value: 2, version: 1 }])
+  expect((await foldAt(store, Infinity, kvStep('kv'))).entries).toEqual([{ key: ['z'], value: 0, version: 1 }])
 })

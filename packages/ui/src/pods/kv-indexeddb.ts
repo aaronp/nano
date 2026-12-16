@@ -40,14 +40,9 @@ export const kvIndexedDb = KeyValueStore.impl(ns.implementationId('kv-indexeddb'
       async put({ key, value, expected }) {
         const t = tx('readwrite'); const c = commit(t)
         const es = t.objectStore(STORE), vs = t.objectStore(VERSIONS)
-        // callbacks, not awaits: the transaction must stay active between the read and the write
-        const current = await new Promise<number>((ok, no) => {
-          const g = vs.get(key); g.onerror = () => no(g.error)
-          g.onsuccess = () => {
-            const k = es.getKey(key); k.onerror = () => no(k.error)
-            k.onsuccess = () => ok(ver(g.result, k.result !== undefined))
-          }
-        })
+        // both reads, then the write, run in the transaction's active window; a failed read aborts it, so the commit rejection must be handled
+        const [v, k] = await Promise.all([done(vs.get(key)), done(es.getKey(key))]).catch(e => { c.catch(() => {}); throw e })
+        const current = ver(v, k !== undefined)
         if (expected !== undefined && expected !== current) { t.abort(); await c.catch(() => {}); return { ok: false, reason: 'conflict', version: current } }
         es.put(value, key); vs.put(current + 1, key)
         await c

@@ -3,6 +3,7 @@
  */
 import { expect, test } from 'bun:test'
 import { Application, AppDeployment, Registry, Pod, type NanoResult, type Implementation } from '@pritzlaff/nano-core'
+import type { KvPutResult, KvRead, KvRecord } from '../src/index.ts'
 import uiProvider from '../src/index.ts'
 
 export const must = <T>(r: NanoResult<T>): T => { if (!r.ok) throw new Error(r.fail.reason); return r.value }
@@ -18,11 +19,11 @@ export const openPods = async (pods: Record<string, { impl: Implementation; conf
   const store = (name: string) => {
     const kv = app.call('main', name) as any
     return {
-      get: async (k: string[]) => must(await kv.get(k)),
+      get: async (k: string[]) => must(await kv.get(k)) as KvRead | null,
       val: async (k: string[]) => (must(await kv.get(k)) as { value: unknown } | null)?.value ?? null,
-      put: async (key: string[], value: unknown, expected?: number) => must(await kv.put({ key, value, expected })),
+      put: async (key: string[], value: unknown, expected?: number) => must(await kv.put({ key, value, expected })) as KvPutResult,
       del: async (k: string[]) => must(await kv.delete(k)),
-      list: async (prefix: string[]) => must(await kv.list({ prefix })) as { key: string[]; value: unknown; version: number }[],
+      list: async (prefix: string[]) => must(await kv.list({ prefix })) as KvRecord[],
       keys: async (prefix: string[]) => (must(await kv.list({ prefix })) as { key: string[] }[]).map(e => e.key),
     }
   }
@@ -31,10 +32,10 @@ export const openPods = async (pods: Record<string, { impl: Implementation; conf
 
 export type Open = (config?: unknown) => Promise<{
   app: Application
-  get(k: string[]): Promise<any>
+  get(k: string[]): Promise<KvRead | null>
   val(k: string[]): Promise<any>
-  put(key: string[], value: unknown, expected?: number): Promise<any>
-  list(prefix: string[]): Promise<{ key: string[]; value: unknown; version: number }[]>
+  put(key: string[], value: unknown, expected?: number): Promise<KvPutResult>
+  list(prefix: string[]): Promise<KvRecord[]>
   del(k: string[]): Promise<any>
   keys(prefix: string[]): Promise<string[][]>
 }>
