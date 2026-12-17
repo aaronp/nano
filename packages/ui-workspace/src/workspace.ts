@@ -24,10 +24,18 @@ export type WorkspaceConfig = {
   reuseOnly?: string[]
   profile?: { name: string; actions: { id: string; label: string }[] }
 }
+export type ViewRegistration = {
+  app: Host['app']
+  window: Window & typeof globalThis
+  /** Evaluate a trusted view module in the frame, resolving its URL against the embedding document. */
+  importModule(url: string | URL): Promise<unknown>
+}
 export type WorkspaceOptions = {
   /** Trusted code only. JSON configuration never carries callbacks. */
   providers?: Provider[]
   views?: ViewMap
+  /** Awaited once per frame after the Application starts and before the first dock opens. */
+  registerViews?(context: ViewRegistration): void | Promise<unknown>
   onAction?(id: string): void
   /** The URL of the built workspace index when this module is bundled elsewhere. */
   url?: string
@@ -38,7 +46,7 @@ export type Bridge = {
   started?: boolean
   initial: Awaited<ReturnType<typeof initialDocument>>
   ready(host: Host): void
-  fail(error: Error): void
+  fail(error: unknown): void
 }
 export type WorkspaceFrame = HTMLIFrameElement & { nanoWorkspace?: Bridge }
 

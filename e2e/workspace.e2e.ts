@@ -92,3 +92,54 @@ test('profile submenus control the active dock and return focus on Escape', asyn
   await app.getByRole('radio', { name: 'Two columns' }).click()
   await expect(avatar).toHaveAttribute('aria-expanded', 'false')
 })
+
+test('registerViews loads the first panel in the frame before it opens, once per mount', async ({ page }) => {
+  await page.route('**/consumer/index.html', route => route.fulfill({ contentType: 'text/html', body: '<main style="height:700px"></main>' }))
+  await page.route('**/consumer/panel.js', route => route.fulfill({ contentType: 'text/javascript', body: `
+    customElements.define('example-panel', class extends HTMLElement {
+      connectedCallback() { this.textContent = this.target.pod }
+    })
+  ` }))
+  await page.goto('/consumer/index.html')
+  for (let i = 0; i < 2; i++) {
+    const result = await page.evaluate(async () => {
+      const path = '/workspace.js'
+      const { mountWorkspace } = await import(path) as typeof import('../packages/ui-workspace/src/workspace.ts')
+      let calls = 0
+      let application
+      const mounted = await mountWorkspace(document.querySelector('main')!, {
+        title: 'Test', app: '/examples/typing/nano.json',
+        outline: { roots: ['start'], pages: { start: { slots: { main: { kind: 'pod', pod: 'nano.ui/input@main/input' } } } } },
+      }, {
+        views: { 'nano.ui/input': 'example-panel' },
+        async registerViews({ app, importModule }) {
+          calls++
+          application = app
+          await importModule('./panel.js')
+        },
+      })
+      Object.assign(window, { closeWorkspace: mounted.close })
+      return { calls, sameApp: application === mounted.host.app, parentHasView: !!customElements.get('example-panel') }
+    })
+    expect(result).toEqual({ calls: 1, sameApp: true, parentHasView: false })
+    await expect(page.frameLocator('iframe').locator('example-panel')).toHaveText('input')
+    await page.evaluate(async () => { await Reflect.get(window, 'closeWorkspace')() })
+  }
+})
+
+test('registration failures reject the mount and leave no frame', async ({ page }) => {
+  await page.route('**/consumer.html', route => route.fulfill({ contentType: 'text/html', body: '<main></main>' }))
+  await page.goto('/consumer.html')
+  const result = await page.evaluate(async () => {
+    const path = '/workspace.js'
+    const { mountWorkspace } = await import(path) as typeof import('../packages/ui-workspace/src/workspace.ts')
+    try {
+      const workspace = await mountWorkspace(document.querySelector('main')!, {
+        title: 'Test', app: { pods: {}, runtimes: {} },
+      }, { async registerViews() { throw Error('Panel unavailable') } })
+      await workspace.close()
+    } catch (error) { return String(error) }
+  })
+  expect(result).toContain('Panel unavailable')
+  await expect(page.locator('iframe')).toHaveCount(0)
+})

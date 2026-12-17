@@ -41,6 +41,22 @@ The same-origin frame owns its routes, styles and custom-element registry. Use t
 | `profile` | Display name and labelled action IDs. The parent handles the IDs through `onAction`. |
 | `storageKey` | Optional suffix for `nano-host.app.<key>`. Omit for in-memory edits. Use distinct keys per app revision, chain and identity. The saved document wins over initial defaults. A new key starts fresh. |
 
+## Register bundled views
+
+Use the optional `registerViews` hook when the embedding app supplies its own provider. Nano awaits it once per mount after starting the Application and before opening the first dock.
+
+```js
+const workspace = await mountWorkspace(root, config, {
+  providers: [provider],
+  views: { 'garden/session': 'garden-session' },
+  registerViews: ({ importModule }) => importModule('./session-view.js')
+})
+```
+
+The callback runs in the parent. Its `importModule` helper resolves a URL relative to the embedding document and runs the trusted module in the frame. The module can call `customElements.define('garden-session', SessionPanel)` with a class extending the frame's own `HTMLElement`. A normal parent-side `import()` uses the parent registry.
+
+The hook also receives `window` (the frame window) and `app` (the same Application returned as `workspace.host.app`). You can initialise the session before the first view reads it. A rejected hook closes the Application, removes the frame and rejects the mount. Keep this callback in the third argument alongside the trusted providers.
+
 For bundled providers, pass `providers` and default `views` in the third argument. Each view tag must be registered **inside** the workspace frame. A module in the deployment's `modules` map can register its own elements, as the calculator does. A bundled provider already in the registry skips loading the module of the same name. Keep credentials and runtime state out of the saved deployment and layout.
 
 ## The workspace

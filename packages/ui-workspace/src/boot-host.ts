@@ -57,6 +57,18 @@ export const host: Host | undefined = booted = started.ok ? started.value : unde
 export const outline = host?.outline;
 
 if (host && outline) {
+  if (embedded?.options.registerViews) {
+    try {
+      // The callback belongs to the parent. Keep import() here so elements use this frame's registry.
+      await embedded.options.registerViews({
+        app: host.app, window,
+        importModule: url => import(new URL(url, window.parent.document.baseURI).href),
+      })
+    } catch (error) {
+      try { await host.app.close() } finally { embedded.fail(error) }
+      throw error
+    }
+  }
   outline.apply(settled(outline.document().doc));
   if (embedded && host.stopped()) tell(host.stopped());
   if (!embedded && stored.ok && !dev) { if (host.stopped()) tell(host.stopped()); else forgetOld(storage); }   // the old dock keys, once the one key holds them
