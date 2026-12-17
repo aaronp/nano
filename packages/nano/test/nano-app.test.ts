@@ -88,3 +88,22 @@ test('app.provider is one namespace\'s provider, mappers included; another names
   const stray = Nano.create('acme.other.Thing').action('ping', Type.Null(), () => null)
   expect(() => Nano.app('acme.flow').use({ calculator, stray }).provider).toThrow(/acme.other.Thing/)
 })
+
+test('a resolved event subscription keeps its interface when another pod has the same event', async () => {
+  const panel = (name: string) => Nano.create(name)
+    .emit('changed', Type.String())
+    .action('select', Type.String(), Type.Null(), async (value, { publish }) => {
+      await publish('changed', value)
+      return null
+    })
+  const first = panel('acme.flow.First'), second = panel('acme.flow.Second')
+  const runtime = await Nano.app('acme.flow').use({ first, second }).deploy()
+  try {
+    const events = runtime.second.changed()[Symbol.asyncIterator]()
+    const next = events.next()
+    await runtime.first.select('a')
+    await runtime.second.select('b')
+    expect((await next).value).toBe('b')
+    await events.return?.()
+  } finally { await runtime.app.close() }
+})

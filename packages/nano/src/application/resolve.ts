@@ -106,19 +106,19 @@ export function runtimeView(live: Live, status: (pod: string) => PodStatus, id?:
     if (!now.ok) return { ok: false, reason: now.fail.type, fail: now.fail, getOrThrow: throws(now.fail) }
     const value = plain<Interface.Type<I>>(api, () => {
       const p = found(api, where)
-      return p.ok ? success({ call: call(p.value.pod), on: (op: Op) => hear(op, undefined, { pod: p.value.pod }) as AsyncIterable<{ output: unknown }> }) : p   // the resolved pod's, not any
+      return p.ok ? success({ call: call(p.value.pod), on: (op: Op) => hear(op, undefined, { pod: p.value.pod }, api) as AsyncIterable<{ output: unknown }> }) : p   // the resolved pod's, not any
     })
     return { ok: true, ...now.value, value, getOrThrow: () => value }
   }
   /** The host's `On` to the one pod providing `op` in this runtime; asked 'subscribe' once, now. */
   /** `subscribe`, narrowed by `where.pod` (a plain object's source methods hear the pod it resolved). */
-  const hear = (op: Op, fn: On['fn'] | undefined, where: Where) => {
+  const hear = (op: Op, fn: On['fn'] | undefined, where: Where, resolved?: Interface) => {
     let stop: ((fail?: Fail) => void) | undefined
     const connect = (fn: On['fn']) => {
       const r = at()
       if (!r.ok) return throws(r.fail)()
       const runtime = r.value
-      const api = (live.now().runtimes[runtime]?.pods ?? []).flatMap(p => impl(live, p)?.provides ?? []).find(i => i.byCoord.has(op.coord))
+      const api = resolved ?? (live.now().runtimes[runtime]?.pods ?? []).flatMap(p => impl(live, p)?.provides ?? []).find(i => i.byCoord.has(op.coord))
       if (!api) return throws(miss('not-found', `no pod provides ${op.coord} in ${runtime}`).fail)()
       const p = placement(live, runtime, api, where)
       if (!p.ok) return throws(p.fail)()
