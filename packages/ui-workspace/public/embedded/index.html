@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calculator workspace</title>
+<style>body { margin:0 } main { height:100dvh }</style>
+<main></main>
+<script type="module">
+  import { mountWorkspace } from '../workspace.js'
+  const root = document.querySelector('main')
+  try {
+    const config = await (await fetch('./workspace.json')).json()
+    const workspace = await mountWorkspace(root, config)
+    window.addEventListener('pagehide', event => { if (!event.persisted) void workspace.close() })
+  } catch (error) { root.textContent = error.message }
+</script>
+</html>

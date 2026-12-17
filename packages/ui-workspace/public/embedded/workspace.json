@@ -1,0 +1,25 @@
+{
+  "title": "Calculator",
+  "accent": "#3544d7",
+  "app": "../examples/template/nano.json",
+  "storageKey": "example.calculator.v1",
+  "icons": { "plus": "M4 12H20M12 4V20" },
+  "implementations": ["acme.template/calculator"],
+  "reuseOnly": ["acme.template/calculator"],
+  "tools": ["notes"],
+  "outline": {
+    "roots": ["calculate", "notes"],
+    "pages": {
+      "calculate": {
+        "title": "Calculate",
+        "meta": { "workspace": { "icon": "plus" } },
+        "slots": { "main": { "kind": "pod", "pod": "acme.template/calculator@main/calculator" } }
+      },
+      "notes": {
+        "title": "Notes",
+        "meta": { "workspace": { "icon": "file" } },
+        "slots": { "main": { "kind": "tool", "tool": "notes" } }
+      }
+    }
+  }
+}
