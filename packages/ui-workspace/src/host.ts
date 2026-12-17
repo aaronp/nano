@@ -61,7 +61,7 @@ const memory = (): Storage => {
     clear: () => m.clear(), key: i => [...m.keys()][i] ?? null, get length() { return m.size } }
 }
 
-export async function start(storage: Storage = memory(), opts: Pick<Parameters<typeof Core.boot>[1], 'migrate' | 'onStop'> = {}): Promise<NanoResult<Host>> {
+export async function start(storage: Storage = memory(), opts: Pick<Parameters<typeof Core.boot>[1], 'migrate' | 'onStop' | 'providers' | 'key' | 'initial'> & { views?: ViewMap } = {}): Promise<NanoResult<Host>> {
   let core: Core | undefined
   const live = () => { if (!core) throw new Error('the workspace has not started'); return core.app }
   /** Where the code comes from: the host document's `modules` (nano.ui's always) and `frames`. */
@@ -69,7 +69,7 @@ export async function start(storage: Storage = memory(), opts: Pick<Parameters<t
     const { modules, frames } = core!.document().app
     return { modules: { 'nano.ui': nanoUi, ...modules }, ...(frames && { frames }) }
   }
-  const views: ViewMap = { ...uiViews }, frames = new Map<string, Frame>()
+  const views: ViewMap = { ...uiViews, ...opts.views }, frames = new Map<string, Frame>()
   // A non-host pod runs in a frame, from its provider's URL as kept in `modules`; its open frame is in `frames`. One
   // built while the core boots (an eager one stored) fails at once, and is built again once it is up (below).
   function isolate(name: string, pod: PodData) {
@@ -100,7 +100,7 @@ export async function start(storage: Storage = memory(), opts: Pick<Parameters<t
   })
   const load = gatedLoad(deps(confirmImports))
   // A pod's apply asks every time (not remembered). Shadow and replay apps take DeploymentPolicies.allowAll(): it was decided live.
-  const booted = await Core.boot(storage, { ...opts, base: globalThis.location.href, providers: [uiProvider, hostProvider(live, () => core?.outline)], hostPods,
+  const booted = await Core.boot(storage, { ...opts, base: globalThis.location.href, providers: [uiProvider, hostProvider(live, () => core?.outline), ...opts.providers ?? []], hostPods,
     load: async (m, base, d) => {
       const r = await load(m, base, d)
       if (r.ok) Object.assign(views, ...Object.values(r.value.exports).map(e => e['views']))

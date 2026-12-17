@@ -52,6 +52,8 @@ export function pickerGrid(host: HTMLElement, entries: Entries): Promise<{ state
   };
   const ofTemplate = (t: HTMLTemplateElement) => {
     const w = t.dataset['widget']!, label = t.dataset['title'] ?? w, i = t.dataset['implementation'], ps = i ? entries.pods?.(i, runtime) : undefined;
+    const reuse = t.hasAttribute('data-reuse-only')
+    if (reuse && !ps?.length) return doc.createDocumentFragment()
     if (!i || !ps?.length) return tile(w, label);
     const g = Object.assign(doc.createElement('div'), { className: 'np-impl' });   // an implementation's pods in this runtime, then a new one
     g.dataset['podsOf'] = w;
@@ -59,7 +61,7 @@ export function pickerGrid(host: HTMLElement, entries: Entries): Promise<{ state
       const b = tile(w, `${p.name} ${p.running ? '●' : '○'}`, p.name);
       b.setAttribute('aria-label', `${p.name}, ${p.running ? 'running' : 'not started'}`);
       return b;
-    }), tile(w, '+ new'));
+    }), ...(reuse ? [] : [tile(w, '+ new')]));
     return g;
   };
   const title = (widget: string) => entries.templates.find((t) => t.dataset['widget'] === widget)?.dataset['title'] ?? widget;
@@ -85,14 +87,14 @@ export function pickerGrid(host: HTMLElement, entries: Entries): Promise<{ state
     }
     for (const [name, pts] of [...groups].sort(([a], [b]) => +(b === 'nano.ui') - +(a === 'nano.ui'))) {
       const s = section(name, 'provider', name);
-      if (name !== 'nano.ui') {
+      if (name !== 'nano.ui' && pts[0]?.dataset.packageUrl) {
         const x = Object.assign(doc.createElement('button'), { type: 'button', textContent: '✕', title: `Forget ${name} (its components stay until you reload)` });
         x.setAttribute('aria-label', `Remove ${name}`);
         x.addEventListener('click', () => doc.dispatchEvent(new CustomEvent('imports:remove', { detail: { url: pts[0]!.dataset['packageUrl'], name } })));
         s.firstElementChild!.append(x);
       }
       s.append(...pts.map(ofTemplate));
-      sections.push(s);
+      if (s.querySelector('[data-widget]')) sections.push(s);
     }
     const failed = section('failed', 'failed', 'Failed imports');
     for (const f of importFailures()) failed.append(Object.assign(doc.createElement('p'), { className: 'np-failed', textContent: `${f.url}: ${f.error}` }));

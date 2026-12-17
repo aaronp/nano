@@ -11,6 +11,7 @@
  * Each change is saved by the host core. A stored document that fails to load is kept: the workspace then runs in
  * memory this session, and says so; so it does when another tab writes the document, or storage refuses.
  */
+import { configure, embedded } from './embed.ts';
 import { defineViews } from '@pritzlaff/nano-ui';
 import { toast } from '@pritzlaff/nano-elements';
 import { start, type Host } from './host.ts';
@@ -33,10 +34,20 @@ const tell = (why: string | undefined) => why && showStatus(document, why.starts
 export const WIPE = 'nano-host.wipe';
 // ponytail: the host core's key and old keys, spelled here; export them from @pritzlaff/nano-host if a second host needs a wipe
 const dev = devFile(document);   // served by the nano-app CLI: no stored document, the file is the document
-try { if (!dev && sessionStorage.getItem(WIPE)) { sessionStorage.removeItem(WIPE); for (const k of ['nano-host.document', 'nano-workspace.document', 'nano-workspace.outline', 'nano-workspace.platform']) storage.removeItem(k); forgetOld(storage); } } catch { /* storage refused: boot reads what is there */ }
+try { if (!embedded && !dev && sessionStorage.getItem(WIPE)) { sessionStorage.removeItem(WIPE); for (const k of ['nano-host.document', 'nano-workspace.document', 'nano-workspace.outline', 'nano-workspace.platform']) storage.removeItem(k); forgetOld(storage); } } catch { /* storage refused: boot reads what is there */ }
+configure();
 defineViews();
 let booted: Host | undefined;
-const stored = dev ? await start() : await start(storage, { migrate: oldForms, onStop: () => tell(booted?.stopped()) });
+const scope = embedded?.config.storageKey
+const stored = embedded ? await start(scope ? storage : undefined, {
+  key: scope ? 'nano-host.app.' + scope : 'memory', initial: embedded.initial,
+  providers: embedded.options.providers, views: embedded.options.views, onStop: () => tell(booted?.stopped()),
+}) : dev ? await start() : await start(storage, { migrate: oldForms, onStop: () => tell(booted?.stopped()) });
+if (embedded && !stored.ok) {
+  const error = Error(stored.fail.reason)
+  embedded.fail(error)
+  throw error
+}
 const started = stored.ok ? stored : await start();   // in memory
 if (!stored.ok) showStatus(document, `Your saved workspace did not load (${stored.fail.reason}); changes are not saved this session, so it is kept as it was.`);
 if (!started.ok) toast(started.fail.reason, { variant: 'bad', duration: 0 });
@@ -46,8 +57,21 @@ export const host: Host | undefined = booted = started.ok ? started.value : unde
 export const outline = host?.outline;
 
 if (host && outline) {
+  if (embedded?.options.registerViews) {
+    try {
+      // The callback belongs to the parent. Keep import() here so elements use this frame's registry.
+      await embedded.options.registerViews({
+        app: host.app, window,
+        importModule: url => import(new URL(url, window.parent.document.baseURI).href),
+      })
+    } catch (error) {
+      try { await host.app.close() } finally { embedded.fail(error) }
+      throw error
+    }
+  }
   outline.apply(settled(outline.document().doc));
-  if (stored.ok && !dev) { if (host.stopped()) tell(host.stopped()); else forgetOld(storage); }   // the old dock keys, once the one key holds them
+  if (embedded && host.stopped()) tell(host.stopped());
+  if (!embedded && stored.ok && !dev) { if (host.stopped()) tell(host.stopped()); else forgetOld(storage); }   // the old dock keys, once the one key holds them
   host.importUrl = importing(host.importUrl.bind(host), outline);
   // the lazy pod `outline` built now (ADR-0031), and again after each restart (Reset), so its `changed` reaches subscribers before anything calls it
   const [, , OUTLINE] = HOST_PODS, build = () => void host.app.runtime('main').getOrCreate(OUTLINE);
@@ -58,9 +82,9 @@ if (host && outline) {
 if (host) {
   const known = new Set<string>();
   const add = (initial: boolean) => {
-    const fresh = implementationTemplates(host, document).filter((t) => !known.has(t.dataset['widget']!));
+    const fresh = implementationTemplates(host, document, embedded?.config).filter(t => !known.has(t.dataset.widget!));
     if (!fresh.length) return;
-    for (const t of fresh) known.add(t.dataset['widget']!);
+    for (const t of fresh) known.add(t.dataset.widget!);
     for (const dock of document.querySelectorAll<HTMLElement & { addTemplate?(t: HTMLTemplateElement): void }>('workspace-dock')) for (const t of fresh) {
       const copy = t.cloneNode(true) as HTMLTemplateElement;
       if (dock.addTemplate) dock.addTemplate(copy);   // defined: read now

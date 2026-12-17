@@ -23,11 +23,12 @@ const stubDock = () => {
   document.body.append(d)
   return calls
 }
-const mount = async (narrow = false) => {
+const mount = async (narrow = false, section = '') => {
   ;(globalThis as any).matchMedia = () => ({ matches: narrow, addEventListener() {}, removeEventListener() {} })
   const calls = stubDock()
   const el = new WorkspaceControlsEl() as unknown as El
   el.setAttribute('dock', 'd1')
+  if (section) el.setAttribute('section', section)
   document.body.append(el); await settle(el)
   return { el, calls }
 }
@@ -35,22 +36,21 @@ afterEach(() => { document.body.innerHTML = '' })
 
 // BACKLOG(5): 'the controls drive their dock' tested the nano-runes component (retired/test/workspace-controls.test.ts).
 
-test('the element shows View Tabs | Clear and seven labelled icon buttons', async () => {
+test('the toolbar shows seven labelled icon buttons without layout or views', async () => {
   const { el } = await mount()
-  const view = qa(el, '.view button')
-  expect(view.map(b => [b.textContent, b.getAttribute('aria-pressed')])).toEqual([['Tabs', 'true'], ['Clear', 'false']])
+  expect(qa(el, '.view, .layout')).toHaveLength(0)
   const icons = qa(el, 'button[aria-label]:not([role])')
   expect(icons.map(b => b.getAttribute('aria-label'))).toEqual(['Connections', 'Desk', 'Save as workspace…', 'Save layout', 'Restore', 'Reset', 'Close all'])
   for (const b of icons) { expect(b.getAttribute('title')).toBe(b.getAttribute('aria-label')); expect(b.querySelector('svg')).not.toBeNull() }
 })
 
 test('clicking Clear calls setStyle', async () => {
-  const { el, calls } = await mount()
+  const { el, calls } = await mount(false, 'views')
+  const view = qa(el, '.view button')
+  expect(view.map(b => [b.textContent, b.getAttribute('aria-pressed')])).toEqual([['Tabs', 'true'], ['Clear', 'false']])
   qa(el, '.view button')[1]!.click(); await settle(el)
   expect(calls).toEqual([['setWindowStyle', 'focus']])
   expect(qa(el, '.view button').map(b => b.getAttribute('aria-pressed'))).toEqual(['false', 'true'])
-  qa(el, 'button[aria-label="Reset"]')[0]!.click(); await settle(el)
-  expect(calls.at(-1)).toEqual(['reset'])
 })
 
 test('Desk opens the Desk page, beside Connections', async () => {
@@ -69,9 +69,9 @@ test('takes the app bar colour', () => {
 
 test('narrow: the buttons fold into a ⋯ menu', async () => {
   const { el, calls } = await mount(true)
-  expect(qa(el, '.view button')).toHaveLength(2)
+  expect(qa(el, '.view button')).toHaveLength(0)
   const more = q(el, 'button[aria-label="More workspace actions"]')
-  expect(qa(el, 'button:not([role])')).toHaveLength(2 + 1 + 1 + 7)   // View, Layout, ⋯, and the seven hidden in the panel
+  expect(qa(el, 'button:not([role])')).toHaveLength(1 + 7)   // ⋯, and the seven hidden in the panel
   expect(q(el, '.panel').hasAttribute('hidden')).toBe(true)
   more.click(); await settle(el)
   expect(more.getAttribute('aria-expanded')).toBe('true')
@@ -83,12 +83,10 @@ test('narrow: the buttons fold into a ⋯ menu', async () => {
   expect(more.getAttribute('aria-expanded')).toBe('false')
 })
 
-test('Layout menu: eight radios, all enabled, current checked, click switches and closes', async () => {
-  const { el, calls } = await mount()
-  const menu = q(el, 'button[aria-controls="layouts"]')
-  expect(menu.textContent).toBe('Layout'); expect(q(el, '#layouts').hidden).toBe(true)
-  menu.click(); await settle(el)
-  expect(menu.getAttribute('aria-expanded')).toBe('true'); expect(q(el, '#layouts').hidden).toBe(false)
+test('Layout submenu shows the current template and signals selection', async () => {
+  const { el, calls } = await mount(false, 'layout')
+  let selected = false
+  el.addEventListener('selected', () => { selected = true })
   const rs = qa(el, '[role="radiogroup"][aria-label="Layout"] [role="radio"]')
   expect(rs).toHaveLength(8)
   expect(rs.filter(r => r.getAttribute('aria-checked') === 'true').map(r => r.getAttribute('aria-label'))).toEqual(['Dynamic'])
@@ -96,29 +94,13 @@ test('Layout menu: eight radios, all enabled, current checked, click switches an
   expect(rs.map(r => r.title)).toEqual(rs.map(r => r.getAttribute('aria-label')!))
   rs.find(r => r.getAttribute('aria-label') === 'Two columns')!.click(); await settle(el)
   expect(calls).toEqual([['setTemplate', 'two-cols']])
-  expect(q(el, '#layouts').hidden).toBe(true)
+  expect(selected).toBe(true)
   expect(qa(el, '.view')).toHaveLength(0)
   expect(qa(el, '[role="radio"][aria-checked="true"]').map(r => r.getAttribute('aria-label'))).toEqual(['Two columns'])
 })
 
-test('narrow: the Layout menu stays beside ⋯, not inside it', async () => {
-  const { el } = await mount(true)
-  expect(qa(el, '[role="radiogroup"]')).toHaveLength(1)
-  expect(q(el, '#panel').contains(q(el, '[role="radiogroup"]'))).toBe(false)
-})
-
-test('Escape closes the Layout menu; opening ⋯ closes it', async () => {
-  const { el } = await mount(true)
-  const menu = q(el, 'button[aria-controls="layouts"]'), more = q(el, 'button[aria-label="More workspace actions"]')
-  menu.click(); await settle(el)
-  el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); await settle(el)
-  expect(menu.getAttribute('aria-expanded')).toBe('false')
-  menu.click(); await settle(el); more.click(); await settle(el)
-  expect(menu.getAttribute('aria-expanded')).toBe('false'); expect(more.getAttribute('aria-expanded')).toBe('true')
-})
-
 test('each thumbnail draws one rect per position', async () => {
-  const { el } = await mount()
+  const { el } = await mount(true, 'layout')
   const { TEMPLATES } = await import('../src/lib/layout-templates.ts')
   for (const t of TEMPLATES.filter(t => t.positions)) expect(q(el, `[aria-label="${t.title}"]`).querySelectorAll('rect').length).toBe(t.positions!)
 })

@@ -18,7 +18,7 @@ export function readPalette(el: HTMLElement): Map<string, Def> {
     if (defs.has(id)) throw new Error(`duplicate workspace widget id ${id}`);
     defs.set(id, { id, title: t.dataset['title'] ?? id, template: t });
   }
-  if (defs.size === 0) throw new Error('<workspace-dock> needs at least one <template data-widget="…">');
+  // A configured host can offer only the existing pod panels in its outline.
   return defs;
 }
 

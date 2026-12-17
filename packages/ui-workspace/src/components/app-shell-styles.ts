@@ -3,7 +3,7 @@ import { css } from 'lit';
 
 export const appShellStyles = css`
     /* one column, never wider than the window: an auto column grew to the bar's content (a focused pod's controls) and
-       widened the whole page. A focused pod's controls give way first (boot-app-bar.ts); past that the bar clips,
+       widened the whole page. The page label gives way first; past that the bar clips,
        sideways only (clip, not hidden: its menus still drop below it), and keeps one row, so its height never moves
        the page when a pod's controls come and go */
     :host { --drawer-w: 248px; display: grid; grid-template-rows: auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); height: 100vh; height: 100dvh; background: var(--bg); color: var(--fg);
@@ -19,7 +19,12 @@ export const appShellStyles = css`
       margin-right: 10px; border-right: 1px solid var(--line); overflow: hidden; transition: width .2s ease; }
     :host([narrow]) .brand { width: auto; padding-right: 14px; }
     :host([collapsed]:not([narrow])) .brand ::slotted([slot='title']) { display: none; }
-    .page { flex: none; display: flex; align-items: center; gap: 10px; margin-right: 24px; font: 600 16px/1.2 var(--display); white-space: nowrap; }
+    .page { flex: 0 1 auto; min-width: 0; overflow: hidden; display: flex; align-items: center; gap: 10px; margin-right: 24px; font: 600 16px/1.2 var(--display); white-space: nowrap; }
+    @media (max-width: 600px) {
+      .bar { gap: 6px }
+      .page { display: none }
+      :host([narrow]) .brand { flex-shrink: 1; min-width: 62px; margin-right: 0; padding: 0 6px; gap: 4px }
+    }
     .page .tile { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--accent); color: var(--on-accent); }
     .page svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
     .spacer { flex: 1; }

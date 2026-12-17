@@ -6,6 +6,7 @@
  *   mountPanel(container, state, { doc, defs, bus, host, registry, send, pods })   // golden-layout's factory for a panel
  */
 import type { ComponentContainer, ComponentItem, ContentItem, JsonValue } from 'golden-layout/dist/esm/index.js'
+import type { WorkspacePalette } from '../workspace.ts'
 import type { Host } from '../host.ts'
 import { icon as explorerIcon } from '../icons.ts'
 import { provideBus, type Bus } from '../lib/bus.ts'
@@ -18,16 +19,38 @@ import { podPanel, type PagePods } from './page-pods.ts'
  * A palette template per implementation the host can make (what composable.ts's catalog was): `data-implementation`
  * names it, `data-package` its provider unless it is nano.ui's. The dock makes a pod of it when such a panel opens.
  */
-export function implementationTemplates(h: Host, doc: Document): HTMLTemplateElement[] {
-  return h.registry.manifest().providers.filter(p => p.coord !== 'workspace.host').flatMap(p => p.implementations.map(coord => {
+export function implementationTemplates(h: Host, doc: Document, palette: WorkspacePalette = {}): HTMLTemplateElement[] {
+  const allowed = (coord: string) => palette.implementations?.includes(coord) ?? true
+  return h.registry.manifest().providers.filter(p => p.coord !== 'workspace.host').flatMap(p => p.implementations.filter(allowed).map(coord => {
     const t = doc.createElement('template')
     t.dataset['widget'] = coord.toLowerCase().replace(/[^a-z0-9]+/g, '-')
     t.dataset['title'] = coord.slice(coord.indexOf('/') + 1)
     t.dataset['catalog'] = ''
     t.dataset['implementation'] = coord
+    if (palette.reuseOnly?.includes(coord)) t.dataset.reuseOnly = ''
     if (p.coord !== 'nano.ui') { t.dataset['package'] = p.coord; t.dataset['packageUrl'] = h.data().modules?.[p.coord] ?? '' }
     return t
   }))
+}
+
+// Keep Golden Layout's click handlers and changing maximise/restore title.
+export function panelControls(parent: HTMLElement): HTMLButtonElement {
+  for (const control of parent.querySelectorAll<HTMLElement>('.lm_maximise, .lm_close')) {
+    control.setAttribute('role', 'button')
+    control.tabIndex = 0
+    control.addEventListener('keydown', e => {
+      if (e.key !== 'Enter' && e.key !== ' ') return
+      e.preventDefault()
+      if (!e.repeat) control.click()
+    })
+  }
+  const button = parent.ownerDocument.createElement('button')
+  button.type = 'button'
+  button.className = 'dock-split'
+  button.title = 'Add a panel'
+  button.setAttribute('aria-label', button.title)
+  parent.prepend(button)
+  return button
 }
 
 type Mounting = { doc: Document; defs: ReadonlyMap<string, Def>; bus: Bus; host?: Host; registry?: unknown; pods?: PagePods; send(topic: string, payload: unknown): void }

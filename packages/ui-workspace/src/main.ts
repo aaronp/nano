@@ -8,6 +8,7 @@
  * `{ app, platform }`) or a nano.json; `?src=<url>` imports that nano.json on load, into the stored document.
  */
 import './boot-theme.ts';
+import { embedded } from './embed.ts';
 import { WIPE, host, outline } from './boot-host.ts';   // before the elements are defined: the docks' palettes list what the host can make
 import { toast } from '@pritzlaff/nano-elements';
 import { clockDriver, timeMachine, type NanoTimeMachine } from '@pritzlaff/nano-ui';
@@ -143,3 +144,5 @@ if (host && outline) {
   if (to && to.origin !== location.origin) { openImportDialog(document, undefined, to.href); clear(); }
   else if (to && (await host.importUrl(to.href)).ok) clear();   // a failure is shown as a toast
 }
+
+if (host) embedded?.ready(host)

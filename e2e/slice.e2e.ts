@@ -24,7 +24,12 @@ test('use case 1: import, see, swap live, save', async ({ page }) => {
   await open('out')
   await expect(log).toContainText('HI', { timeout: 2000 })
 
+  const views = async () => {
+    await page.getByRole('button', { name: /Profile menu/ }).click()
+    await page.getByRole('button', { name: 'Views', exact: true }).click()
+  }
   await open('up')
+  await views()
   await page.getByRole('combobox', { name: 'Change implementation' }).click()
   await page.getByRole('option', { name: 'example.slice/shout' }).click()
   await open('in')
@@ -33,6 +38,7 @@ test('use case 1: import, see, swap live, save', async ({ page }) => {
   await open('out')
   await expect(log).toContainText('hey!', { timeout: 2000 })
 
+  await views()
   await page.getByRole('combobox', { name: 'View' }).click()
   await page.getByRole('option', { name: 'nano-pod-view' }).click()
   // the pod view counts calls from when it opens, and the view area shows one pod: send another through the slice from the page
