@@ -46,7 +46,7 @@ test('the store is plain TypeScript too: no nano, values copied, list in path or
   await s.put({ key: ['a', 'b'], value: v })
   await s.put({ key: ['a'], value: 'top' })
   v.n = 2
-  expect(await s.get(['a', 'b'])).toEqual({ n: 1 })
+  expect(await s.get(['a', 'b'])).toEqual({ value: { n: 1 }, version: 1 })
   expect(await s.get(['nope'])).toBeNull()
   expect((await s.list({ prefix: ['a'] })).map(e => e.key)).toEqual([['a'], ['a', 'b']])
   await s.delete(['a'])

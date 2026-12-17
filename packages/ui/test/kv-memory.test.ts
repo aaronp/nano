@@ -14,8 +14,9 @@ kvContract('memory', open)
 
 test('config entries are there at start and come back after a restart', async () => {
   const s = await open({ entries: [{ key: ['k'], value: 1 }] })
+  expect(await s.get(['k'])).toEqual({ value: 1, version: 1 })
   await s.put(['j'], 2)
   must(await s.app.restart('kv'))
-  expect(await s.get(['k'])).toBe(1)
+  expect(await s.get(['k'])).toEqual({ value: 1, version: 1 })
   expect(await s.get(['j'])).toBeNull()
 })

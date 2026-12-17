@@ -114,8 +114,27 @@ function history(): MessageStore {
 
 test('kvStep folds succeeded puts and deletes to its pod, and resets on an apply that changes its config', async () => {
   const store = history()
-  expect((await foldAt(store, 1, kvStep('kv'))).entries).toEqual([{ key: ['a'], value: 1 }])
-  expect((await foldAt(store, 8, kvStep('kv'))).entries).toEqual([{ key: ['a'], value: 1 }, { key: ['b'], value: 2 }])
-  expect((await foldAt(store, 10, kvStep('kv'))).entries).toEqual([{ key: ['a'], value: 5 }, { key: ['b'], value: 2 }])
-  expect((await foldAt(store, Infinity, kvStep('kv'))).entries).toEqual([{ key: ['z'], value: 0 }])
+  expect((await foldAt(store, 1, kvStep('kv'))).entries).toEqual([{ key: ['a'], value: 1, version: 1 }])
+  expect((await foldAt(store, 8, kvStep('kv'))).entries).toEqual([{ key: ['a'], value: 1, version: 1 }, { key: ['b'], value: 2, version: 1 }])
+  expect((await foldAt(store, 10, kvStep('kv'))).entries).toEqual([{ key: ['a'], value: 5, version: 2 }, { key: ['b'], value: 2, version: 1 }])
+  expect((await foldAt(store, Infinity, kvStep('kv'))).entries).toEqual([{ key: ['z'], value: 0, version: 1 }])
+})
+
+test('kvStep skips a put whose result is a conflict, and a put after a delete continues the version count', async () => {
+  const store = memoryStore()
+  let seq = 0
+  const add = (event: Recorded) => store.append({ seq: ++seq, at: seq, event })
+  const call = (op: 'put' | 'delete', input: unknown, result = 'null') => {
+    const id = String(seq)
+    add({ type: 'sent', id, runtime: 'main', kind: 'call', from: 'host', to: 'kv', port: port(api, api.ops[op]), correlation: id, input: JSON.stringify(input) })
+    add({ type: 'delivered', id, ok: true, result, ms: 0 })
+  }
+  add({ type: 'deployment', deployment: { pods: { kv: kvPod([]) }, runtimes: {} }, clean: true })
+  call('put', { key: ['a'], value: 1 }, '{"ok":true,"version":1}')
+  call('put', { key: ['a'], value: 2, expected: 0 }, '{"ok":false,"reason":"conflict","version":1}')
+  expect((await foldAt(store, Infinity, kvStep('kv'))).entries).toEqual([{ key: ['a'], value: 1, version: 1 }])
+  call('put', { key: ['a'], value: 2 }, '{"ok":true,"version":2}')
+  call('delete', ['a'])
+  call('put', { key: ['a'], value: 3, expected: 0 }, '{"ok":true,"version":3}')
+  expect((await foldAt(store, Infinity, kvStep('kv'))).entries).toEqual([{ key: ['a'], value: 3, version: 3 }])
 })

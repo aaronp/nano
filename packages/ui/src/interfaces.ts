@@ -60,12 +60,27 @@ export type KvPath = Static<typeof KvPath>
 const KvValue = Schema.define(Type.Unsafe<Json>(Type.Unknown()), 'KvValue')
 export const KvEntry = Schema.define(Type.Object({ key: KvPath, value: KvValue }), 'KvEntry')
 export type KvEntry = Static<typeof KvEntry>
-/** A key/value store: keys are paths, values are JSON. */
+/** A put: with `expected`, it writes only when the key's current version is that (0 for a missing key). */
+export const KvPut = Schema.define(Type.Object({ key: KvPath, value: KvValue, expected: Type.Optional(Type.Integer({ minimum: 0 })) }), 'KvPut')
+export type KvPut = Static<typeof KvPut>
+/** The new version, or a conflict giving the key's current version (0 when missing). */
+export const KvPutResult = Schema.define(Type.Union([
+  Type.Object({ ok: Type.Literal(true), version: Type.Integer({ minimum: 1 }) }),
+  Type.Object({ ok: Type.Literal(false), reason: Type.Literal('conflict'), version: Type.Integer({ minimum: 0 }) }),
+]), 'KvPutResult')
+export type KvPutResult = Static<typeof KvPutResult>
+/** A stored value and its version: 1 on the first put, plus 1 on each put after. */
+export const KvRead = Schema.define(Type.Object({ value: KvValue, version: Type.Integer({ minimum: 1 }) }), 'KvRead')
+export type KvRead = Static<typeof KvRead>
+/** A `KvRead` with its key. */
+export const KvRecord = Schema.define(Type.Object({ key: KvPath, value: KvValue, version: Type.Integer({ minimum: 1 }) }), 'KvRecord')
+export type KvRecord = Static<typeof KvRecord>
+/** A key/value store: keys are paths, values are JSON, each with a version. */
 export const KeyValueStore = ns.interface('KeyValueStore', {
-  /** `null` when the key is missing (a stored `null` reads the same). */
-  get: Op.action(KvPath, KvValue),
-  put: Op.action(KvEntry, Type.Null()),
+  /** `null` when the key is missing (a stored `null` reads as a value). */
+  get: Op.action(KvPath, Type.Union([KvRead, Type.Null()])),
+  put: Op.action(KvPut, KvPutResult),
   delete: Op.action(KvPath, Type.Null()),
-  /** Every entry under `prefix`, ordered by path. */
-  list: Op.action(Type.Object({ prefix: KvPath }), Type.Array(KvEntry)),
+  /** Every record under `prefix`, ordered by path. */
+  list: Op.action(Type.Object({ prefix: KvPath }), Type.Array(KvRecord)),
 })
