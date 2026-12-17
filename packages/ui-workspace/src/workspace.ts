@@ -4,7 +4,14 @@ import type { HostDocument } from '@pritzlaff/nano-host'
 import type { ViewMap } from '@pritzlaff/nano-ui'
 import type { Host } from './host.ts'
 
-export type WorkspaceConfig = {
+export type WorkspacePalette = {
+  /** Palette filters. Tools use the same IDs as outline tool slots. */
+  tools?: string[]
+  implementations?: string[]
+  reuseOnly?: string[]
+}
+
+export type WorkspaceConfig = WorkspacePalette & {
   title: string
   /** A deployment, or a nano.json URL relative to the embedding page. */
   app: AppDeployment | string
@@ -18,10 +25,6 @@ export type WorkspaceConfig = {
   icons?: Record<string, string>
   /** Omit for an ephemeral workspace. Use a distinct key for each app, revision and account. */
   storageKey?: string
-  /** Palette filters. Tools use the same IDs as outline tool slots. */
-  tools?: string[]
-  implementations?: string[]
-  reuseOnly?: string[]
   profile?: { name: string; actions: { id: string; label: string }[] }
 }
 export type ViewRegistration = {

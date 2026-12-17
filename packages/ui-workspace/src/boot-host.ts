@@ -82,14 +82,9 @@ if (host && outline) {
 if (host) {
   const known = new Set<string>();
   const add = (initial: boolean) => {
-    const allowed = embedded?.config.implementations
-    const fresh = implementationTemplates(host, document).filter(t =>
-      (!allowed || allowed.includes(t.dataset.implementation!)) && !known.has(t.dataset.widget!));
+    const fresh = implementationTemplates(host, document, embedded?.config).filter(t => !known.has(t.dataset.widget!));
     if (!fresh.length) return;
-    for (const t of fresh) {
-      known.add(t.dataset.widget!)
-      if (embedded?.config.reuseOnly?.includes(t.dataset.implementation!)) t.dataset.reuseOnly = ''
-    }
+    for (const t of fresh) known.add(t.dataset.widget!);
     for (const dock of document.querySelectorAll<HTMLElement & { addTemplate?(t: HTMLTemplateElement): void }>('workspace-dock')) for (const t of fresh) {
       const copy = t.cloneNode(true) as HTMLTemplateElement;
       if (dock.addTemplate) dock.addTemplate(copy);   // defined: read now
