@@ -9,12 +9,13 @@
  *   applyPages(outline, move(doc, 'two', 'one', 0)!) // two the first child of one; without(doc, 'one') removes its subtree
  *   slugPath('Trading', taken).slice(1)             // a new page's id
  */
+import { embedded } from '../embed.ts'
 import { failure, type NanoResult } from '@pritzlaff/nano-core'
 import type { Page, Outline } from '@pritzlaff/nano-outline'
 import { movePage, removePage, type Host } from '@pritzlaff/nano-host'
 
 /** Main's id (and route). */
-export const MAIN = 'workspace'
+export const MAIN = embedded?.config.outline?.roots[0] ?? 'workspace'
 
 /** A route for a title: `/` + lower-case dashes, `-2`, `-3`… until it is not in `taken`. A page's id is this without the `/`. */
 export const slugPath = (title: string, taken: readonly string[]): string => {
@@ -31,7 +32,11 @@ type Meta = { icon?: string; [k: string]: unknown }
 /** A plain object (not null, not an array). */
 export const obj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 /** A page's own meta of the workspace (`meta.workspace`: icon, Save layout's restore point); `{}` if it is none. */
-export const metaOf = (p: Page | undefined): Meta => (obj(p?.meta) && obj(p.meta['workspace']) ? p.meta['workspace'] : {}) as Meta
+export const metaOf = (p: Page | undefined): Meta => {
+  if (!obj(p?.meta)) return {}
+  if (obj(p.meta['workspace'])) return p.meta['workspace'] as Meta
+  return typeof p.meta['icon'] === 'string' ? { icon: p.meta['icon'] } : {}
+}
 /** Page `p` with `m` as the workspace's own meta; other clients' meta kept; no `meta.workspace` (nor `meta`) left empty. */
 export const withMeta = (p: Page, m: Meta): Page => {
   const { workspace: _, ...others } = obj(p.meta) ? p.meta : {}, { meta: _m, ...rest } = p

@@ -27,3 +27,4 @@ kerits/
 nano-keys/
 # the welive.here sign-in home (its own repo)
 welive.here/
+packages/ui-workspace/public/workspace.js*

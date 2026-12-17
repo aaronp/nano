@@ -1,6 +1,6 @@
 /**
  * <workspace-dock>'s styles, once per document: golden-layout's base CSS, then the dock's (plain text tabs, the
- * Clear window style, the icons as CSS variables).
+ * Clear window style, theme-coloured SVG icons).
  *
  *   ensureStyles(document)
  */
@@ -9,6 +9,7 @@ import baseCss from 'golden-layout/dist/css/goldenlayout-base.css';
 const STYLE_ID = 'workspace-dock-styles';
 /** The tab bar's height: the CSS draws it, and golden-layout must size panels for it too (saved layouts included). */
 export const HEADER_H = 30;
+const icon = (path: string) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`)}")`;
 const DOCK_CSS = `
 workspace-dock { display: grid; grid-template-rows: minmax(0, 1fr); height: 100%; background: var(--bg); color: var(--fg); font: 14px var(--font); }
 workspace-dock .dock-area { position: relative; min-height: 0; overflow: hidden; }
@@ -26,22 +27,33 @@ workspace-dock .dock-area { position: relative; min-height: 0; overflow: hidden;
 .lm_header .lm_tab:hover { color: var(--fg); }
 .lm_header .lm_tab.lm_active { color: var(--fg); background: none; font-weight: 600; box-shadow: inset 0 -2px 0 var(--accent); }
 .lm_header.lm_focused .lm_tab.lm_active { color: var(--accent); }
-.lm_header .lm_tab .lm_close_tab, .lm_controls > li { width: 11px; height: 11px; opacity: .55; background-repeat: no-repeat; background-position: center; background-size: 11px; cursor: pointer; }
-.lm_header .lm_tab .lm_close_tab { position: absolute; top: 9px; right: 6px; opacity: 0; }
-.lm_header .lm_tab:hover .lm_close_tab { opacity: .55; }
-.lm_controls { display: flex; gap: 8px; top: 9px; right: 8px; }
-.lm_controls > li:hover, .lm_header .lm_tab .lm_close_tab:hover { opacity: 1; }
-.lm_maximise { background-image: var(--icon-max); }
-.lm_maximised .lm_maximise { background-image: var(--icon-min); }
-.lm_close, .lm_close_tab { background-image: var(--icon-close); }
+/* Golden Layout supplies divs for maximise and close. Give them the same geometry as the add button. */
+.lm_header .lm_controls { align-items: center; gap: 2px; top: 3px; right: 4px; }
+.lm_header .lm_controls > :is(.dock-split, .lm_maximise, .lm_close) {
+  display: grid; place-items: center; box-sizing: border-box; width: 24px; height: 24px; padding: 0;
+  border: 0; border-radius: 6px; background: transparent; color: var(--muted);
+}
+.lm_header .lm_controls > :is(.dock-split, .lm_maximise, .lm_close):hover {
+  color: var(--fg); background: color-mix(in srgb, currentColor 9%, transparent);
+}
+.lm_header .lm_controls > :focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.lm_controls > .dock-split { --glyph: ${icon('M12 4v16M4 12h16')}; }
+.lm_controls > .lm_maximise { --glyph: ${icon('M9 4H4v5M15 4h5v5M20 15v5h-5M9 20H4v-5')}; }
+.lm_maximised .lm_controls > .lm_maximise { --glyph: ${icon('M4 9h5V4M15 4v5h5M20 15h-5v5M9 20v-5H4')}; }
+.lm_controls > .lm_close, .lm_close_tab { --glyph: ${icon('M5 5l14 14M19 5 5 19')}; }
+.lm_controls > :is(.dock-split, .lm_maximise, .lm_close)::before, .lm_close_tab::before {
+  content: ''; display: block; width: 16px; height: 16px; background: currentColor;
+  mask: var(--glyph) center / contain no-repeat;
+}
+.lm_header .lm_tab .lm_close_tab { position: absolute; top: 7px; right: 5px; width: 14px; height: 14px; color: var(--muted); opacity: 0; }
+.lm_close_tab::before { width: 100%; height: 100%; }
+.lm_header .lm_tab:hover .lm_close_tab { opacity: 1; }
+.lm_header .lm_tab .lm_close_tab:hover { color: var(--fg); }
 .lm_dragProxy .lm_content { box-shadow: 0 10px 30px rgb(0 0 0 / .25); }
 .lm_dropTargetIndicator { outline: 2px dashed var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); transition: all .1s; }
 .lm_dropTargetIndicator .lm_inner { background: transparent; }
 .lm_maximised { z-index: 40; }
 .lm_dragging, .lm_dragging * { cursor: grabbing !important; user-select: none; }
-/* a header's + (the picker) before maximise and close; an empty dock's one large + */
-.lm_controls > .dock-split { width: auto; height: 11px; padding: 0; font: 16px/11px var(--font); color: var(--muted); background: none; border: 0; cursor: pointer; }
-.lm_controls > .dock-split:hover { color: var(--fg); }
 .dock-empty { position: absolute; inset: 0; z-index: 1; overflow: auto; padding: 12px; box-sizing: border-box; background: var(--bg); }
 .dock-empty[hidden] { display: none; }
 /* Clear: a stack with one panel has no tab bar; its maximise and close float over it on hover.
@@ -50,17 +62,15 @@ workspace-dock[chrome="focus"] .lm_stack:not(:has(.lm_tab + .lm_tab)) > .lm_head
 workspace-dock[chrome="focus"] .lm_stack:not(:has(.lm_tab + .lm_tab)) > .lm_header .lm_tabs { display: none; }
 workspace-dock[chrome="focus"] .lm_stack:not(:has(.lm_tab + .lm_tab)):hover > .lm_header,
 workspace-dock[chrome="focus"] .lm_stack:not(:has(.lm_tab + .lm_tab)) > .lm_header:focus-within { opacity: 1; }
-workspace-dock[chrome="focus"] .lm_stack:not(:has(.lm_tab + .lm_tab)) > .lm_header .lm_controls { top: 6px; right: 6px; padding: 5px 7px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--line); }
+workspace-dock[chrome="focus"] .lm_stack:not(:has(.lm_tab + .lm_tab)) > .lm_header .lm_controls { top: 6px; right: 6px; padding: 2px; border-radius: 9px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 2px 6px rgb(0 0 0 / .06); }
 workspace-dock[chrome="focus"] .lm_stack:not(:has(.lm_tab + .lm_tab)) > .lm_items,
 workspace-dock[chrome="focus"] .lm_stack:not(:has(.lm_tab + .lm_tab)) > .lm_items > .lm_item { height: 100% !important; }
 `;
-
-const icon = (path: string) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 12" fill="none" stroke="#7a808c" stroke-width="1.6">${path}</svg>`)}")`;
 
 export const ensureStyles = (doc: Document) => {
   if (doc.getElementById(STYLE_ID)) return;
   const style = doc.createElement('style');
   style.id = STYLE_ID;
-  style.textContent = `:root { --icon-close: ${icon('<path d="M2 2l8 8M10 2l-8 8"/>')}; --icon-max: ${icon('<rect x="1.5" y="1.5" width="9" height="9"/>')}; --icon-min: ${icon('<path d="M2 9.5h8"/>')}; }\n${baseCss}\n${DOCK_CSS}`;
+  style.textContent = `${baseCss}\n${DOCK_CSS}`;
   doc.head.append(style);
 };

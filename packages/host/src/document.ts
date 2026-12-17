@@ -13,8 +13,9 @@ export const KEY = 'nano-host.document'
 export const OLD = ['nano-workspace.document', 'nano-workspace.outline', 'nano-workspace.platform'] as const
 
 /** Saves `doc` under the one key, then removes the old keys present (a removal fires `storage` in other tabs); why not, if storage refused. */
-export function write(s: Storage, doc: HostDocument): string | undefined {
-  try { s.setItem(KEY, JSON.stringify(doc)) } catch (e) { return e instanceof Error ? e.message : String(e) }
+export function write(s: Storage, doc: HostDocument, key?: string): string | undefined {
+  try { s.setItem(key ?? KEY, JSON.stringify(doc)) } catch (e) { return e instanceof Error ? e.message : String(e) }
+  if (key !== undefined) return
   try { for (const k of OLD) if (s.getItem(k) !== null) s.removeItem(k) } catch { /* kept: read again only while the one key is absent */ }
   return undefined
 }

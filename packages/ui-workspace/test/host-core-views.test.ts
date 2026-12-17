@@ -1,4 +1,4 @@
-// Review Focus 4: the app bar's view picker writes `host.views`; the Ring filter and the Desk read
+// Review Focus 4: the profile's view picker writes `host.views`; the Ring filter and the Desk read
 // `host.layout.workspace`; File › Save writes the HostDocument (the Desk's arrangement in it).
 import { expect, test } from 'bun:test'
 import { tick } from './host-deploy-setup.ts'
@@ -28,7 +28,12 @@ test('views, the Ring filter, the Desk and Save/Open on host', async () => {
   expect(JSON.stringify(d.layout())).toContain('"x":3')
   // the view picker: the override in host.views, saved
   document.dispatchEvent(new CustomEvent('nano-open', { detail: { pod: 'log1' } }))
-  const select = document.querySelector('nano-app-bar')!.querySelector<HTMLElement & { value: string }>('nano-select[label="View"]')!
+  const profile = document.querySelector('nano-profile')!.shadowRoot!
+  profile.querySelector<HTMLButtonElement>('.avatar')!.click()
+  await tick(0)
+  profile.querySelector<HTMLButtonElement>('[data-section="Views"]')!.click()
+  await tick(0)
+  const select = profile.querySelector<HTMLElement & { value: string }>('nano-select[label="View"]')!
   select.value = 'nano-pod-view'; select.dispatchEvent(new Event('change'))
   await tick(20)
   expect(h.document().host?.views).toEqual({ log1: 'nano-pod-view' })

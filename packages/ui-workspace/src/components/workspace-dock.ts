@@ -78,7 +78,7 @@ export class WorkspaceDock extends HTMLElement {
     layout.resizeWithContainerAutomatically = true;
     layout.registerComponentFactoryFunction('widget', (container, state) => mountPanel(container, state, this.mounting));
     layout.on('stateChanged', () => this.layout && this.changed());
-    layout.on('itemCreated', (e) => { const s = e.target as ContentItem; if (s.isStack) this.plus((s as Stack).header.controlsContainerElement, 'dock-split', () => (s as Stack).getActiveComponentItem()); });
+    layout.on('itemCreated', (e) => { const s = e.target as ContentItem; if (s.isStack) this.panelControls(s as Stack); });
     layout.on('focus', () => this.reportFocus());
     layout.on('blur', () => queueMicrotask(() => this.reportFocus()));   // switching panels blurs the old one first: only the change is sent
     /* empty space (not a panel, its tabs or a splitter being dragged) clears the focus */
@@ -163,11 +163,21 @@ export class WorkspaceDock extends HTMLElement {
   private placed(widget: string, pod: string, runtime: string | undefined, gone: string): PanelState | null {
     const found = panelOf(this.layout?.rootItem, pod, this.defs), slot = !found && runtime && this.host && this.pods?.add(this.host.data(), runtime, pod);
     if (found) { (found.parentItem as Stack).setActiveComponentItem(found, true); this.focusOn(found.container.element); } else if (!slot) this.say(gone); return slot ? { widget, name: pod, slot } : null; }
-  /** A `+` in `parent` that opens the picker and splits `target()`'s panel (else as addWidget does) for the choice, focused (`put`; `offer`: the empty dock's inline picker, shown again once a pick fills it). */
-  private plus(parent: HTMLElement, className: string, target?: () => ComponentItem | undefined) {
-    const b = parent.insertBefore(Object.assign(this.ownerDocument.createElement('button'), { type: 'button', className, textContent: '+', title: 'Add a panel' }), parent.firstChild);
+  private panelControls(stack: Stack) {
+    const parent = stack.header.controlsContainerElement;
+    // Keep Golden Layout's click handling and changing maximise/restore title.
+    for (const control of parent.querySelectorAll<HTMLElement>('.lm_maximise, .lm_close')) {
+      control.setAttribute('role', 'button');
+      control.tabIndex = 0;
+      control.addEventListener('keydown', e => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault();
+        if (!e.repeat) control.click();
+      });
+    }
+    const b = parent.insertBefore(Object.assign(this.ownerDocument.createElement('button'), { type: 'button', className: 'dock-split', title: 'Add a panel' }), parent.firstChild);
     b.setAttribute('aria-label', 'Add a panel');
-    b.addEventListener('click', () => void this.choose((e) => pick(b, e)).then((p) => this.put(p, target?.())));
+    b.addEventListener('click', () => void this.choose((e) => pick(b, e)).then((p) => this.put(p, stack.getActiveComponentItem())));
   }
   private put(p: PanelState | null, target?: ComponentItem) { if (p) this.focusOn(this.split(p, target).container.element); }
   private focusOn(el: HTMLElement) { el.tabIndex = -1; el.focus(); }

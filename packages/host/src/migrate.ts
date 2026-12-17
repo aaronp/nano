@@ -31,14 +31,21 @@ function documentOf(app: unknown, outline: unknown, host: unknown): NanoResult<H
 }
 
 /** The stored document: the one key, else the old forms (`old`: for the host's `Migrate` hook, once loaded). */
-export function stored(s: Storage): NanoResult<{ doc: HostDocument; old: boolean }> {
-  const now = json(text(s, KEY), KEY)
+export function stored(s: Storage, key?: string, initial?: unknown): NanoResult<{ doc: HostDocument; old: boolean }> {
+  const name = key ?? KEY
+  const raw = text(s, name)
+  let seed: string | null = null
+  if (raw === null && initial !== undefined) {
+    try { seed = JSON.stringify(initial) } catch { return failure('invalid-input', 'The starting document must be JSON serialisable') }
+  }
+  const now = json(raw ?? seed, name)
   if (!now.ok) return now
-  if (now.value !== null) {
-    if (!obj(now.value)) return failure('invalid-input', `${KEY} is not a host document`)
+  if (raw !== null || initial !== undefined) {
+    if (!obj(now.value)) return failure('invalid-input', `${name} is not a host document`)
     const doc = documentOf(now.value['app'], now.value['outline'], now.value['host'])
     return doc.ok ? success({ doc: doc.value, old: false }) : doc
   }
+  if (key !== undefined) return success({ doc: { app: { pods: {}, runtimes: {} }, outline: { roots: [], pages: {} } }, old: false })
   const [appKey, outlineKey, platformKey] = OLD, pagesKey = text(s, outlineKey) === null ? platformKey : outlineKey
   const app = json(text(s, appKey), appKey), pages = json(text(s, pagesKey), pagesKey)
   if (!app.ok) return app

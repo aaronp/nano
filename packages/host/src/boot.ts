@@ -36,6 +36,10 @@ export type Host = {
   stopped(): string | undefined
 }
 type Opts = {
+  /** A separate document, without the standalone host's legacy keys. */
+  key?: string
+  /** JSON-compatible starting document, used only on first open. */
+  initial?: { app: AppDeployment; outline?: unknown; host?: HostDocument['host'] }
   base: string | URL
   /** The host's loader (default: core's plain `Registry.load`, for trusted documents), asked with the modules the
    * registry lacks and the app document naming them (so a gated loader can say what each provider's pods run as). */
@@ -51,7 +55,7 @@ type Opts = {
 const MAIN = 'main'
 
 async function boot(storage: Storage, opts: Opts): Promise<NanoResult<Host>> {
-  const read = stored(storage)
+  const read = stored(storage, opts.key, opts.initial)
   if (!read.ok) return read
   const registry = Registry.create(), exports: Host['exports'] = {}
   for (const p of opts.providers ?? []) { const added = registry.add(p); if (!added.ok) return added }
@@ -100,12 +104,12 @@ async function boot(storage: Storage, opts: Opts): Promise<NanoResult<Host>> {
   const document = (): HostDocument => ({ app: { ...unplaced(app.deployment()), ...(modules && { modules }), ...(frames && { frames }) }, outline: outline.document().doc, ...(host && { host }) })
   let stopped: string | undefined
   const stop = (reason: string) => { if (stopped) return; stopped = reason; opts.onStop?.() }
-  const save = () => { if (stopped) return; const failed = write(storage, document()); if (failed) stop(`not saved: ${failed}`) }
+  const save = () => { if (stopped) return; const failed = write(storage, document(), opts.key); if (failed) stop(`not saved: ${failed}`) }
   /** `host.views` without the overrides for pods that are gone. */
   const prune = () => { const pods = app.deployment().pods; if (host?.views) host = { ...host, views: Object.fromEntries(Object.entries(host.views).filter(([p]) => p in pods)) } }
   app.listen(e => { if (e.type === 'applied') { prune(); save() } })
   outline.listen(c => { if (!c.resolved.length) save() })
-  const watched: string[] = [KEY, ...OLD]
+  const watched: string[] = opts.key === undefined ? [KEY, ...OLD] : [opts.key]
   globalThis.addEventListener?.('storage', e => { if (watched.includes((e as StorageEvent).key ?? '')) stop('changed in another tab: reload to continue') })
   prune(); save()
   // ponytail: applies are not queued here: two at once can interleave their loads and recorded code, and a failed apply
