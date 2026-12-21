@@ -34,6 +34,8 @@ test('embed a configured workspace, edit the menu and reopen the same document',
   await expect(app.locator('#ws_second nano-input')).toBeVisible()
   await app.locator('[slot=title] [data-new-workspace]').click()
   await expect(app.locator('[data-saved]')).toHaveCount(3)
+  // The menu updates before hashchange has displayed the new page.
+  await expect(app.getByRole('searchbox', { name: 'Filter components' })).toBeVisible()
   const custom = await page.evaluate(() => {
     const nav = Reflect.get(window, 'navigationApi')
     const custom = nav.pages().at(-1).id

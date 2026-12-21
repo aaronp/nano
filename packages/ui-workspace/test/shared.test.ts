@@ -9,6 +9,10 @@ const root = join(import.meta.dir, '..'), pub = join(root, 'public')
 
 test('the build writes a module per shared specifier, the import map names each, and lit is defined once', async () => {
   await $`bun run build`.cwd(root).quiet()
+  // WebKit 26.0 freezes on this large entry with top-level await. Check the
+  // emitted bundle (including transitive imports) with a format that rejects
+  // top-level await. Nothing from this check is written or shipped.
+  await Bun.build({ entrypoints: [join(pub, 'main.js')], external: ['*'], format: 'cjs', throw: true })
   const html = await Bun.file(join(pub, 'index.html')).text()
   const map = JSON.parse(html.match(/<script type="importmap">([\s\S]*?)<\/script>/)![1]!).imports as Record<string, string>
   // nano-ui is the bundle the host loads as its nano.ui provider (bundle/nano-ui.js), named beside the shared ones

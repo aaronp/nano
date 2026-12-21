@@ -107,14 +107,16 @@ export async function mountWorkspace(parent: HTMLElement, config: WorkspaceConfi
   try {
     const host = await ready
     let closing: ReturnType<Host['app']['close']> | undefined
-    function close() {
-      if (!closing) {
-        closing = host.app.close()
+    async function shutdown() {
+      // WebKit stops running the frame's pending work when it is detached.
+      // Settle close in the parent realm before removing the frame.
+      try { return await host.app.close() }
+      finally {
         frame.remove()
         delete frame.nanoWorkspace
       }
-      return closing
     }
+    const close = () => closing ??= shutdown()
     const navigation = workspaceNavigation(host, frame.contentWindow!, options.views ?? {})
     return { host, frame, navigation, close }
   } catch (error) { frame.remove(); throw error }

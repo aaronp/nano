@@ -19,7 +19,7 @@ async function build(entrypoints: string[], outdir: string, opts: { splitting?: 
 
 async function all() {
   for (const d of ['bundle', 'examples', 'sandbox']) rmSync(join(pub, d), { recursive: true, force: true })   // shared/ and chunks/: prebuild.ts
-  await build([join(root, 'src/main.ts'), join(root, 'src/workspace.ts')], pub)
+  await build([join(root, 'src/browser/main.ts'), join(root, 'src/workspace.ts')], pub)
   await build([join(root, 'src/sandbox/boot.ts')], join(pub, 'sandbox'))   // the frame's entry; its import map is the host's
   await build(SHARED.map(s => join(root, `src/shared/${s.file}.ts`)), join(pub, 'shared'), { splitting: true, external: [] })
   await build([join(repo, 'packages/ui/src/index.ts')], join(pub, 'bundle'), { entry: 'nano-ui.[ext]' })
