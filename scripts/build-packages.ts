@@ -7,7 +7,7 @@
  * CI publishes each `dist/` folder (`npm publish packages/<dir>/dist`).
  */
 import { $ } from 'bun'
-import { cpSync, existsSync, readdirSync, rmSync } from 'node:fs'
+import { cpSync, readdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { APPS, PUBLISHED } from './build-packages-list'
 
@@ -64,9 +64,15 @@ for (const dir of PUBLISHED) {
 }
 
 // the apps: Bun runs the .ts as shipped, so no bundle and no types; the UI is a copy of ui-workspace's built public/
-const publicDir = join(root, 'packages/ui-workspace/public')
+// index.html is tracked, so its presence says nothing about the bundled runtime.
+const workspace = join(root, 'packages/ui-workspace')
+await $`bun run build`.cwd(workspace)
+const publicDir = join(workspace, 'public')
+const shared = await Bun.file(join(publicDir, 'shared/versions.json')).json()
+for (const [name, version] of versions) {
+  if (name in shared && shared[name] !== version) throw new Error(`Workspace bundles ${name}@${shared[name]}, expected ${version}`)
+}
 for (const dir of APPS) {
-  if (!existsSync(join(publicDir, 'index.html'))) throw new Error('build the app first: cd packages/ui-workspace && bun run build')
   const at = join(root, 'packages', dir), out = join(at, 'dist')
   const src = await Bun.file(join(at, 'package.json')).json()
   rmSync(out, { recursive: true, force: true })
