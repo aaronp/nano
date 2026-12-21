@@ -18,8 +18,8 @@ test('embed a configured workspace, edit the menu and reopen the same document',
         overview: { title: 'Overview', meta: { icon: 'leaf' }, slots: { first: { kind: 'pod', pod: 'nano.ui/input@main/input' } } },
         second: { title: 'Second', slots: {} },
       } },
-    }, { onAction: id => document.title = id })
-    Object.assign(window, { stopWorkspace: result.close })
+    }, { views: { 'nano.ui/input': 'nano-input' }, onAction: id => document.title = id })
+    Object.assign(window, { stopWorkspace: result.close, navigationApi: result.navigation })
     return result.host.document().outline.roots
   })
   const close = () => page.evaluate(async () => { await Reflect.get(window, 'stopWorkspace')() })
@@ -34,6 +34,31 @@ test('embed a configured workspace, edit the menu and reopen the same document',
   await expect(app.locator('#ws_second nano-input')).toBeVisible()
   await app.locator('[slot=title] [data-new-workspace]').click()
   await expect(app.locator('[data-saved]')).toHaveCount(3)
+  // The menu updates before hashchange has displayed the new page.
+  await expect(app.getByRole('searchbox', { name: 'Filter components' })).toBeVisible()
+  const custom = await page.evaluate(() => {
+    const nav = Reflect.get(window, 'navigationApi')
+    const custom = nav.pages().at(-1).id
+    nav.openPage('second')
+    return custom
+  })
+  await expect(app.locator('#ws_second nano-input')).toBeVisible()
+  await page.evaluate(() => Reflect.get(window, 'navigationApi').openPanel('input'))
+  await expect(app.locator('#ws_second nano-input')).toHaveCount(1)
+  for (const placement of ['side', 'bottom']) {
+    await page.evaluate(place => Reflect.get(window, 'navigationApi').openPanel('input', place), placement)
+    await expect(app.locator('dialog[open] nano-input')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(app.locator('dialog nano-input')).toHaveCount(0)
+  }
+  await page.evaluate(id => Reflect.get(window, 'navigationApi').openPage(id), custom)
+  await expect(app.getByRole('searchbox', { name: 'Filter components' })).toBeVisible()
+  await page.evaluate(() => Reflect.get(window, 'navigationApi').openPanel('input'))
+  await expect(app.locator('nano-input:visible')).toHaveCount(1)
+  expect(await page.evaluate(id => Reflect.get(window, 'navigationApi').pages()
+    .find((p: { id: string }) => p.id === id).pod, custom)).toBe('input')
+  await expect(page.evaluate(() => Reflect.get(window, 'navigationApi').openPanel('missing'))).rejects.toThrow('Unavailable')
+  await expect(page.evaluate(() => Reflect.get(window, 'navigationApi').openPage('missing'))).rejects.toThrow('Unknown')
   await app.getByRole('button', { name: 'Profile menu for Ada Green' }).click()
   await app.getByRole('button', { name: 'Sign out' }).click()
   await expect(page).toHaveTitle('logout')

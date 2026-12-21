@@ -2,6 +2,7 @@
 import type { AppDeployment, Provider } from '@pritzlaff/nano-core'
 import type { HostDocument } from '@pritzlaff/nano-host'
 import type { ViewMap } from '@pritzlaff/nano-ui'
+import { workspaceNavigation } from './navigation.ts'
 import type { Host } from './host.ts'
 
 export type WorkspacePalette = {
@@ -79,7 +80,13 @@ export async function initialDocument(config: WorkspaceConfig, base: string) {
     outline, host }
 }
 
-/** The frame owns its registry, routes, styles and listeners. The caller uses its one live Application. */
+/**
+ * The frame owns its registry, routes, styles and listeners. The caller uses its one live Application.
+ * Read navigation.pages() for current Outline destinations, then navigation.openPage(id).
+ * For a pod whose implementation is registered in options.views, navigation.openPanel(pod)
+ * opens or focuses it in the current dock. Pass 'side' or 'bottom' as the second argument
+ * for a temporary view of the same pod. navigation.dismiss() closes the drawer.
+ */
 export async function mountWorkspace(parent: HTMLElement, config: WorkspaceConfig, options: WorkspaceOptions = {}) {
   const url = options.url ? new URL(options.url, document.baseURI) : new URL('./index.html', import.meta.url)
   if (url.origin !== location.origin) throw Error('The workspace must be served on the app origin')
@@ -100,14 +107,17 @@ export async function mountWorkspace(parent: HTMLElement, config: WorkspaceConfi
   try {
     const host = await ready
     let closing: ReturnType<Host['app']['close']> | undefined
-    function close() {
-      if (!closing) {
-        closing = host.app.close()
+    async function shutdown() {
+      // WebKit stops running the frame's pending work when it is detached.
+      // Settle close in the parent realm before removing the frame.
+      try { return await host.app.close() }
+      finally {
         frame.remove()
         delete frame.nanoWorkspace
       }
-      return closing
     }
-    return { host, frame, close }
+    const close = () => closing ??= shutdown()
+    const navigation = workspaceNavigation(host, frame.contentWindow!, options.views ?? {})
+    return { host, frame, navigation, close }
   } catch (error) { frame.remove(); throw error }
 }
